@@ -8,7 +8,7 @@ export default function TerminosPage() {
     <LegalPage title="Condiciones de uso" intro="Al crear tu cuenta o usar Garra aceptas estas condiciones. Son cortas a propósito.">
       <section>
         <h2>Planes y cobro</h2>
-        <p>Garra ofrece un plan <strong>gratis</strong> (con límites en cuentas, metas, CSV y puntuación) y un plan <strong>Pro</strong>, mensual o de por vida. Los precios vigentes están siempre en <a className="text-primary hover:underline" href="/precios">/precios</a>. El cobro lo procesa Stripe; Garra no guarda los datos de tu tarjeta.</p>
+        <p>Garra ofrece un plan <strong>gratis</strong> (con límites en cuentas, metas y puntuación) y un plan <strong>Pro</strong>, mensual o de por vida. Los precios vigentes están siempre en <a className="text-primary hover:underline" href="/precios">/precios</a>. El cobro lo procesa Stripe; Garra no guarda los datos de tu tarjeta.</p>
         <p>El Pro mensual se puede cancelar cuando quieras: sigues con Pro hasta el final del periodo ya pagado o, si estás en el mes de prueba, no hay cobro si cancelas durante esa prueba. El Pro de por vida es un pago único. Si bajas a Gratis, tus datos se quedan; solo se limitan las funciones de Pro. Quien ya usaba el MCP o el Atajo de iPhone en Gratis los conserva. Cómo cancelar el Pro mensual está explicado en <a className="text-primary hover:underline" href="/ayuda#cancelacion">Ayuda · Cancelación</a>.</p>
       </section>
       <section>
