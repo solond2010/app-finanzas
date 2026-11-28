@@ -34,6 +34,8 @@ export function isPublicAuthPath(pathname: string): boolean {
     pathname === "/api/feedback" ||
     // Avisos de Stripe: llegan sin sesión y se validan por firma.
     pathname === "/api/billing/webhook" ||
+    // Copia de correos de contacto@: llegan de Resend y se validan por firma.
+    pathname === "/api/webhooks/resend-inbound" ||
     // Páginas legales: públicas (se enlazan desde la pantalla de entrada).
     pathname === "/privacidad" ||
     pathname === "/terminos" ||
