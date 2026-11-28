@@ -12,7 +12,7 @@ export const BLACK_FRIDAY_COUPON_ID = "BLACKFRIDAY"
 /** Descuento fijo en euros sobre el precio de lista del vitalicio. */
 export const BLACK_FRIDAY_OFF_EUR = 5
 
-export const BLACK_FRIDAY_NOTICE = "Oferta Black Friday · hasta el lunes 30 nov, 23:59"
+export const BLACK_FRIDAY_NOTICE = "Oferta Black Friday · hasta el lunes 30 de noviembre de 2026, 23:59 (hora peninsular, Europe/Madrid). Después, el Pro de por vida pasa a 14,99 €."
 
 /** Jueves 26 nov 2026 21:00, hora de Madrid (UTC+1). */
 export const BLACK_FRIDAY_START_UTC = "2026-11-26T20:00:00.000Z"

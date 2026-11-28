@@ -129,6 +129,7 @@ export default async function PreciosPage({
               <p className="mt-2.5 text-[15px] leading-6 text-[#8C96A3]">
                 {item.a}
                 {item.q.includes("probarla") && <>{" "}<Link href="/demo" className="font-semibold text-[#F5A524] hover:underline">Probar la demo</Link>.</>}
+                {item.q.includes("cancelar") && <>{" "}<Link href="/ayuda#cancelacion" className="font-semibold text-[#F5A524] hover:underline">Cómo cancelar</Link>.</>}
               </p>
             </details>
           ))}
@@ -147,6 +148,7 @@ export default async function PreciosPage({
           <span className="flex items-center gap-2 font-semibold"><GarraMark className="size-6" />Garra · migarra.app</span>
           <nav className="flex flex-wrap items-center gap-5" aria-label="Legal">
             <Link href="/mcp" className="hover:text-[#EEF1F4]">MCP</Link>
+            <Link href="/ayuda" className="hover:text-[#EEF1F4]">Ayuda</Link>
             <Link href="/privacidad" className="hover:text-[#EEF1F4]">Privacidad</Link>
             <Link href="/terminos" className="hover:text-[#EEF1F4]">Condiciones de uso</Link>
             <Link href="/login" className="hover:text-[#EEF1F4]">Entrar</Link>

@@ -41,6 +41,7 @@ export function isPublicAuthPath(pathname: string): boolean {
     pathname === "/terminos" ||
     pathname === "/precios" ||
     pathname === "/mcp" ||
+    pathname === "/ayuda" ||
     // Registro vive en /login?modo=registro; esta ruta redirige ahí.
     pathname === "/registro" ||
     // robots y sitemap deben ser públicos (si no, el proxy manda a /login).

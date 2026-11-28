@@ -8,7 +8,7 @@ export default function PrivacidadPage() {
     <LegalPage title="Política de privacidad" intro="Garra es una app para llevar tus finanzas personales. Aquí te contamos, sin letra pequeña, qué datos guardamos, para qué y qué puedes hacer con ellos.">
       <section>
         <h2>Quién es el responsable</h2>
-        <p>Garra es un proyecto personal en fase beta, gestionado por su creador. Para cualquier cuestión sobre tus datos, escríbenos desde <strong>«Enviar comentario»</strong> dentro de la app (menú lateral o «Más» en el móvil; también funciona en la demo).</p>
+        <p>Garra es un proyecto personal en fase beta, gestionado por su creador. Para cualquier cuestión sobre tus datos o para ejercer tus derechos, el canal oficial de soporte es <a className="text-primary hover:underline" href="mailto:contacto@migarra.app">contacto@migarra.app</a>. Si no puedes entrar en tu cuenta, escríbenos ahí e indica el email de esa cuenta. No te pediremos la contraseña, ni los datos de tu tarjeta, ni las claves de tu banco. En la app también está <strong>«Enviar comentario»</strong> (menú lateral o «Más» en el móvil; también funciona en la demo), pero el canal oficial es el email.</p>
       </section>
       <section>
         <h2>Qué datos guardamos</h2>
@@ -40,7 +40,11 @@ export default function PrivacidadPage() {
       </section>
       <section>
         <h2>Tus derechos</h2>
-        <p>Puedes <strong>acceder</strong> a tus datos, <strong>corregirlos</strong> o <strong>borrarlos</strong> cuando quieras. Casi todo lo puedes editar o eliminar desde la propia app. La descarga de una copia desde Configuración es una función de <strong>Pro</strong>. Para eliminar tu cuenta y todos tus datos, ve a Configuración → «Borrar mi cuenta»: el borrado es inmediato y definitivo. Si no puedes entrar, pídenoslo y lo haremos. También puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
+        <p>Puedes ejercer los derechos de <strong>acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad</strong>, y retirar un consentimiento cuando el tratamiento se base en él.</p>
+        <p>Casi todo lo puedes editar o eliminar desde la propia app. Para eliminar tu cuenta y todos tus datos, ve a Configuración → «Borrar mi cuenta»: el borrado es inmediato y definitivo.</p>
+        <p>La descarga de una copia desde Configuración es una función de <strong>Pro</strong>. Si estás en Gratis, o si no puedes usar esa descarga, puedes pedirnos una copia escribiendo a <a className="text-primary hover:underline" href="mailto:contacto@migarra.app">contacto@migarra.app</a> con el email de tu cuenta.</p>
+        <p>Si no puedes entrar y quieres que borremos tu cuenta, escríbenos a <a className="text-primary hover:underline" href="mailto:contacto@migarra.app">contacto@migarra.app</a> con el email de la cuenta, y lo haremos. No te pediremos la contraseña.</p>
+        <p>También puedes reclamar ante la Agencia Española de Protección de Datos (AEPD): <a className="text-primary hover:underline" href="https://www.aepd.es" rel="noopener noreferrer">aepd.es</a>.</p>
       </section>
       <section>
         <h2>Cuánto tiempo</h2>
@@ -48,7 +52,7 @@ export default function PrivacidadPage() {
       </section>
       <section>
         <h2>Cambios</h2>
-        <p>Si cambiamos algo importante de esta política, te lo diremos en la app.</p>
+        <p>Si cambiamos algo importante de esta política, te lo diremos en la app. Para cualquier duda sobre tus datos: <a className="text-primary hover:underline" href="mailto:contacto@migarra.app">contacto@migarra.app</a>.</p>
       </section>
     </LegalPage>
   )
