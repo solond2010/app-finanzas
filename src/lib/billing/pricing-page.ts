@@ -59,7 +59,7 @@ export function featuresFromEntitlements(entitlements: Entitlements): PricingFea
       included: entitlements.export,
     },
     { label: "Importar CSV", included: true },
-    { label: entitlements.export ? "Puntuación financiera" : "Puntuación financiera (con límites)", included: true },
+    { label: "Puntuación financiera", included: true },
     { label: "MCP (ChatGPT y Claude)", included: entitlements.export },
     { label: "Atajo de iPhone", included: entitlements.export },
   ]
