@@ -49,7 +49,7 @@ export default function McpPublicPage() {
         <section className={CARD}>
           <h2 className="text-lg font-bold">Qué es</h2>
           <p className="mt-2 text-[15px] leading-7 text-[#8C96A3]">
-            El MCP (Model Context Protocol) permite que un chat, como ChatGPT o Claude, consulte tus cuentas y apunte gastos o ingresos en Garra. Tú autorizas la conexión y puedes revocarla cuando quieras desde Ajustes.
+            El MCP (Model Context Protocol) permite que un chat, como ChatGPT o Claude, consulte tus cuentas y apunte gastos o ingresos en Garra. Tú autorizas la conexión y puedes revocarla cuando quieras desde Configuración.
           </p>
         </section>
 
@@ -79,6 +79,7 @@ export default function McpPublicPage() {
           <span className="flex items-center gap-2 font-semibold"><GarraMark className="size-6" />Garra · migarra.app</span>
           <nav className="flex flex-wrap items-center gap-5" aria-label="Legal">
             <Link href="/precios" className="hover:text-[#EEF1F4]">Precios</Link>
+            <Link href="/ayuda" className="hover:text-[#EEF1F4]">Ayuda</Link>
             <Link href="/privacidad" className="hover:text-[#EEF1F4]">Privacidad</Link>
             <Link href="/terminos" className="hover:text-[#EEF1F4]">Condiciones de uso</Link>
           </nav>

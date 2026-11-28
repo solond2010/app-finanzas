@@ -41,6 +41,10 @@ const nextConfig: NextConfig = {
     return [
       { source: "/objetivos", destination: "/cuentas", permanent: true },
       { source: "/registro", destination: "/login?modo=registro", permanent: false },
+      // Ayuda pública: los nombres habituales llevan a /ayuda (no a la pantalla de entrada).
+      { source: "/help", destination: "/ayuda", permanent: false },
+      { source: "/faq", destination: "/ayuda", permanent: false },
+      { source: "/soporte", destination: "/ayuda", permanent: false },
     ];
   },
 };

@@ -1,7 +1,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-export const LEGAL_UPDATED = "26 de noviembre de 2026"
+export const LEGAL_UPDATED = "28 de noviembre de 2026"
 
 /** Página legal sencilla: se lee igual con o sin sesión y en la demo. */
 export function LegalPage({ title, intro, children }: { title: string; intro: string; children: ReactNode }) {
@@ -18,6 +18,7 @@ export function LegalPage({ title, intro, children }: { title: string; intro: st
         <nav className="mt-12 flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-5 text-sm text-muted-foreground">
           <Link href="/privacidad" className="hover:text-foreground hover:underline">Política de privacidad</Link>
           <Link href="/terminos" className="hover:text-foreground hover:underline">Condiciones de uso</Link>
+          <Link href="/ayuda" className="hover:text-foreground hover:underline">Ayuda</Link>
         </nav>
       </article>
     </main>

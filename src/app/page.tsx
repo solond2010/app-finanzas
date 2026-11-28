@@ -46,7 +46,7 @@ function gratisFaqAnswer(now: Date | number = Date.now()) {
   const lifetime = formatPriceEur(PRICES_EUR.pro_lifetime)
   const offer = publicLifetimeOffer(now)
   const proPrice = offer
-    ? monthly + "/mes o " + formatPriceEur(offer.salePrice) + " de por vida (oferta Black Friday; el precio habitual es " + lifetime + ")"
+    ? monthly + "/mes o " + formatPriceEur(offer.salePrice) + " de por vida (oferta Black Friday hasta el lunes 30 de noviembre de 2026, 23:59, hora peninsular; después, " + lifetime + ")"
     : monthly + "/mes o " + lifetime + " de por vida"
   return "Sí. El plan gratis incluye cuentas, importar CSV y la puntuación financiera, con límites. Pro cuesta " + proPrice + ", con inversiones, historial, exportación, MCP y Atajo de iPhone."
 }
@@ -204,6 +204,7 @@ export default function Landing() {
           </a>
           <Link href="/precios" className="hover:text-[#EEF1F4]">Precios</Link>
           <Link href="/mcp" className="hover:text-[#EEF1F4]">MCP</Link>
+          <Link href="/ayuda" className="hover:text-[#EEF1F4]">Ayuda</Link>
           <Link href="/privacidad" className="hover:text-[#EEF1F4]">Privacidad</Link>
           <Link href="/terminos" className="hover:text-[#EEF1F4]">Condiciones de uso</Link>
           <Link href="/login" className="hover:text-[#EEF1F4]">Entrar</Link>
