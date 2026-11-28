@@ -252,7 +252,7 @@ Nunca te piden ni guardan las claves de tu banco. El cobro lo procesa Stripe; Ga
       },
       {
         q: "¿El Pro de por vida se puede cancelar?",
-        a: `No hay nada que cancelar: es un pago único, sin renovación. Bajar a Gratis no elimina tus datos; las funciones de Pro quedan limitadas.`,
+        a: `No hay nada que cancelar: es un pago único, sin renovación.`,
       },
     ],
   },
