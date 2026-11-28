@@ -13,7 +13,10 @@ import { cn } from "@/lib/utils"
 import {
   ADMIN_PLAN_LABELS,
   ADMIN_USERS_PAGE_SIZE,
+  countSignupsBetween,
   filterAdminUsers,
+  formatConversion,
+  madridDayRange,
   paginateAdminUsers,
   type AdminPlanKind,
   type AdminProAction,
@@ -320,6 +323,13 @@ function UsersPanel({
   busy: boolean
   onAskPro: (pending: PendingPro) => void
 }) {
+  const [periodFrom, setPeriodFrom] = useState("")
+  const [periodTo, setPeriodTo] = useState("")
+  const periodRange = madridDayRange(periodFrom, periodTo)
+  const periodCount = periodRange && data
+    ? countSignupsBetween(data.users, periodRange.start, periodRange.end)
+    : null
+
   if (state === "loading" || state === "idle") {
     return <div className="space-y-3"><Skeleton className="h-24" /><Skeleton className="h-24" /></div>
   }
@@ -332,13 +342,41 @@ function UsersPanel({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <StatCard label="Conversión total" hint="Compras de pago entre todos los usuarios" value={formatConversion(totals.paying, totals.users)} />
+        <StatCard label="Sin beta, 50 primeros ni regalados" hint="Quita a quien tiene Pro de la beta, de los 50 primeros o regalado" value={formatConversion(totals.organicPaying, totals.organicUsers)} />
+        <StatCard label="Altas (7 días)" hint="Altas en los últimos 7 días" value={totals.signedUpLast7Days} />
+        <StatCard label="Altas (30 días)" hint="Altas en los últimos 30 días" value={totals.signedUpLast30Days} />
         <StatCard label="Pro mensual" hint="Pro mensual de pago activos" value={totals.monthlyPaid} />
         <StatCard label="Vitalicios de pago" hint="Pro de por vida pagado" value={totals.lifetimePaid} />
         <StatCard label="50 primeros" hint="Pro de los 50 primeros" value={totals.firstFifty} />
         <StatCard label="Regalados" hint="Pro regalado desde Administración" value={totals.adminGrant} />
         <StatCard label="Gratis" hint="Usuarios en plan gratis" value={totals.free} />
-        <StatCard label="Altas (7 días)" hint="Altas en los últimos 7 días" value={totals.signedUpLast7Days} />
       </div>
+      <Card className="border border-border">
+        <CardContent className="space-y-3 px-3 py-3 sm:px-4 sm:py-3.5">
+          <p className="text-[11px] font-medium leading-4 text-muted-foreground sm:text-xs">Altas en un periodo</p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <label className="min-w-0 flex-1 text-sm">
+              <span className="mb-1 block text-xs text-muted-foreground">Desde</span>
+              <Input type="date" value={periodFrom} onChange={(event) => setPeriodFrom(event.target.value)} aria-label="Desde qué fecha contar altas" />
+            </label>
+            <label className="min-w-0 flex-1 text-sm">
+              <span className="mb-1 block text-xs text-muted-foreground">Hasta</span>
+              <Input type="date" value={periodTo} onChange={(event) => setPeriodTo(event.target.value)} aria-label="Hasta qué fecha contar altas" />
+            </label>
+          </div>
+          <p className="text-xl font-bold tabular-nums tracking-tight sm:text-2xl">
+            {periodCount == null
+              ? (periodFrom && periodTo ? "Revisa las fechas" : "Elige el periodo")
+              : periodCount}
+          </p>
+          {periodCount != null && (
+            <p className="text-xs text-muted-foreground">
+              {periodCount === 1 ? "alta" : "altas"} entre esas fechas (hora de Madrid)
+            </p>
+          )}
+        </CardContent>
+      </Card>
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input value={query} onChange={(event) => onQuery(event.target.value)} placeholder="Buscar por email o plan…" className="h-11 pl-9" aria-label="Buscar usuarios" />
@@ -425,11 +463,11 @@ function UserProActions({
   )
 }
 
-function StatCard({ label, value, hint }: { label: string; value: number; hint?: string }) {
+function StatCard({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
   return (
     <Card className="min-w-0 border border-border">
       <CardContent className="px-3 py-3 sm:px-4 sm:py-3.5">
-        <p className="truncate text-[11px] font-medium leading-4 text-muted-foreground sm:text-xs" title={hint ?? label}>{label}</p>
+        <p className="text-[11px] font-medium leading-4 text-muted-foreground sm:text-xs" title={hint ?? label}>{label}</p>
         <p className="mt-1 text-xl font-bold tabular-nums tracking-tight sm:text-2xl">{value}</p>
       </CardContent>
     </Card>
