@@ -100,3 +100,21 @@ export function toLedgerTx(row: { id: string; cuenta_id?: unknown; monto?: unkno
   if (tipo !== "ingreso" && tipo !== "gasto") return null
   return { id: row.id, cuenta_id: row.cuenta_id, monto, tipo }
 }
+
+/**
+ * Agrupa filas por su conjunto exacto de columnas (en orden de aparición).
+ * En un upsert por lotes, Supabase rellena con null cualquier columna que
+ * falte en una fila pero sí esté en otra. Con columnas NOT NULL (accounts.saldo,
+ * transactions.tienda) eso hacía fallar TODA la tanda. Cada grupo se envía
+ * por separado, así ninguna columna se rellena con null ni se pisa un valor.
+ */
+export function groupRowsByColumns(rows: Record<string, unknown>[]): Record<string, unknown>[][] {
+  const groups = new Map<string, Record<string, unknown>[]>()
+  for (const row of rows) {
+    const key = Object.keys(row).sort().join("\u0000")
+    const group = groups.get(key)
+    if (group) group.push(row)
+    else groups.set(key, [row])
+  }
+  return [...groups.values()]
+}
