@@ -189,6 +189,7 @@ export default function ConfiguracionPage({ adminSettings = null }: { adminSetti
         <p className="page-section-label">Ajustes</p>
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Configuración</h1>
         <p className="mt-1 text-sm text-muted-foreground">Gestiona categorías, exporta tus datos y mantén el control de toda tu información.</p>
+        <p className="mt-3"><Link href="/ayuda" className="text-sm font-semibold text-primary underline-offset-2 hover:underline">Ayuda</Link></p>
       </header>
 
       {loading ? (
@@ -375,7 +376,7 @@ export default function ConfiguracionPage({ adminSettings = null }: { adminSetti
           {!demo && <FeedbackCard />}{adminSettings}
           {!demo && <DeleteAccountCard />}
           <p className="px-1 text-xs text-muted-foreground">
-            <a href="/privacidad" className="underline underline-offset-2 hover:text-foreground">Política de privacidad</a> · <a href="/terminos" className="underline underline-offset-2 hover:text-foreground">Condiciones de uso</a>
+            <a href="/ayuda" className="underline underline-offset-2 hover:text-foreground">Ayuda</a> · <a href="/privacidad" className="underline underline-offset-2 hover:text-foreground">Política de privacidad</a> · <a href="/terminos" className="underline underline-offset-2 hover:text-foreground">Condiciones de uso</a>
           </p>
         </div>
       </div>

@@ -48,7 +48,7 @@ function gratisFaqAnswer(now: Date | number = Date.now()) {
   const proPrice = offer
     ? monthly + "/mes o " + formatPriceEur(offer.salePrice) + " de por vida (oferta Black Friday hasta el lunes 30 de noviembre de 2026, 23:59, hora peninsular; después, " + lifetime + ")"
     : monthly + "/mes o " + lifetime + " de por vida"
-  return "Sí. El plan gratis incluye cuentas, importar CSV y la puntuación financiera, con límites. Pro cuesta " + proPrice + ", con inversiones, historial, exportación, MCP y Atajo de iPhone."
+  return "Sí. El plan gratis incluye cuentas, importar CSV y la puntuación financiera. Pro cuesta " + proPrice + ", con inversiones, historial, exportación, MCP y Atajo de iPhone."
 }
 
 const BTN = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-bold transition-[filter,transform] active:scale-[0.98]"
