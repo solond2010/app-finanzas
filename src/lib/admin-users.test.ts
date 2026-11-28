@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest"
 import {
   adminPlanKind,
   adminProCapabilities,
+  countSignupsBetween,
   countsAsPaying,
   decideAdminProChange,
   filterAdminUsers,
+  formatConversion,
+  isGrantedOrPromoPlan,
   isUserUuid,
+  madridDayRange,
   paginateAdminUsers,
   sortAdminUsersBySignup,
   summarizeAdminUsers,
@@ -126,7 +130,57 @@ describe("summarizeAdminUsers", () => {
       adminGrant: 1,
       free: 1,
       signedUpLast7Days: 3,
+      signedUpLast30Days: 4,
+      organicPaying: 2,
+      organicUsers: 3,
     })
+  })
+})
+
+describe("conversión y altas de un periodo", () => {
+  it("deja fuera de la conversión limpia a la beta, los 50 primeros y los regalados", () => {
+    expect(isGrantedOrPromoPlan("early_access", "early_access")).toBe(true)
+    expect(isGrantedOrPromoPlan("first_fifty", "first_fifty")).toBe(true)
+    expect(isGrantedOrPromoPlan("lifetime", "admin_grant")).toBe(true)
+    expect(isGrantedOrPromoPlan("lifetime", "manual")).toBe(true)
+    expect(isGrantedOrPromoPlan("free")).toBe(false)
+    expect(isGrantedOrPromoPlan("monthly", "stripe")).toBe(false)
+    expect(isGrantedOrPromoPlan("lifetime", "stripe")).toBe(false)
+  })
+
+  it("formatea la conversión en español, como 2 de 69 (2,9 %)", () => {
+    expect(formatConversion(2, 69)).toBe("2 de 69 (2,9 %)")
+    expect(formatConversion(2, 18)).toBe("2 de 18 (11,1 %)")
+    expect(formatConversion(1, 4)).toBe("1 de 4 (25 %)")
+    expect(formatConversion(0, 10)).toBe("0 de 10 (0 %)")
+    expect(formatConversion(0, 0)).toBe("0 de 0 (0 %)")
+  })
+
+  it("cuenta altas de 30 días y de un periodo en hora de Madrid", () => {
+    const now = new Date("2026-11-28T16:00:00.000Z")
+    const users = [
+      { created_at: "2026-11-28T10:00:00.000Z" },
+      { created_at: "2026-11-21T16:00:00.000Z" },
+      { created_at: "2026-10-29T16:00:00.000Z" },
+      { created_at: "2026-10-28T15:59:00.000Z" },
+    ]
+    expect(summarizeAdminUsers(users.map((u) => ({ ...u, plan: "free" as const })), now).signedUpLast30Days).toBe(3)
+
+    const winter = madridDayRange("2026-11-28", "2026-11-28")
+    expect(winter).toEqual({
+      start: Date.parse("2026-11-27T23:00:00.000Z"),
+      end: Date.parse("2026-11-28T22:59:59.999Z"),
+    })
+    expect(countSignupsBetween(users, winter!.start, winter!.end)).toBe(1)
+
+    const summer = madridDayRange("2026-07-01", "2026-07-01")
+    expect(summer).toEqual({
+      start: Date.parse("2026-06-30T22:00:00.000Z"),
+      end: Date.parse("2026-07-01T21:59:59.999Z"),
+    })
+
+    expect(madridDayRange("28-11-2026", "2026-11-28")).toBeNull()
+    expect(madridDayRange("2026-11-28", "2026-11-27")).toBeNull()
   })
 })
 

@@ -97,6 +97,12 @@ export function countsAsPaying(kind: AdminPlanKind, source?: string | null): boo
   return kind === "lifetime" && source === "stripe"
 }
 
+/** Beta, 50 primeros o Pro regalado (desde Administración o a mano). */
+export function isGrantedOrPromoPlan(kind: AdminPlanKind, source?: string | null): boolean {
+  if (kind === "early_access" || kind === "first_fifty") return true
+  return source === "admin_grant" || source === "manual"
+}
+
 export type AdminUserTotals = {
   users: number
   pro: number
@@ -107,16 +113,90 @@ export type AdminUserTotals = {
   adminGrant: number
   free: number
   signedUpLast7Days: number
+  signedUpLast30Days: number
+  organicPaying: number
+  organicUsers: number
 }
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000
+const YMD_RE = /^\d{4}-\d{2}-\d{2}$/
+
+export function countSignupsBetween(
+  users: { created_at?: string }[],
+  startMs: number,
+  endMs: number,
+): number {
+  return users.filter((user) => {
+    const t = user.created_at ? Date.parse(user.created_at) : NaN
+    return Number.isFinite(t) && t >= startMs && t <= endMs
+  }).length
+}
+
+/**
+ * Inicio y fin (inclusive) de un periodo en días, en hora de Madrid.
+ * Las fechas van en formato AAAA-MM-DD.
+ */
+export function madridDayRange(fromYmd: string, toYmd: string): { start: number; end: number } | null {
+  if (!YMD_RE.test(fromYmd) || !YMD_RE.test(toYmd)) return null
+  const start = zonedLocalToUtc(fromYmd, 0, 0, 0, 0, "Europe/Madrid")
+  const end = zonedLocalToUtc(toYmd, 23, 59, 59, 999, "Europe/Madrid")
+  if (start == null || end == null || start > end) return null
+  return { start, end }
+}
+
+function zonedLocalToUtc(
+  ymd: string,
+  hour: number,
+  minute: number,
+  second: number,
+  ms: number,
+  timeZone: string,
+): number | null {
+  const [year, month, day] = ymd.split("-").map(Number)
+  if (!year || !month || !day) return null
+  let guess = Date.UTC(year, month - 1, day, hour, minute, second, ms)
+  for (let i = 0; i < 4; i++) {
+    const parts = tzWallTime(new Date(guess), timeZone)
+    if (!parts) return null
+    const shown = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second)
+    const wanted = Date.UTC(year, month - 1, day, hour, minute, second)
+    const diff = wanted - shown
+    if (diff === 0) return guess - (guess % 1000) + ms
+    guess += diff
+  }
+  return null
+}
+
+function tzWallTime(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date)
+  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value)
+  const year = get("year")
+  const month = get("month")
+  const day = get("day")
+  const hour = get("hour")
+  const minute = get("minute")
+  const second = get("second")
+  if (![year, month, day, hour, minute, second].every(Number.isFinite)) return null
+  return { year, month, day, hour, minute, second }
+}
 
 /** Cifras del panel de usuarios. `now` se inyecta en tests. */
 export function summarizeAdminUsers(
   users: { plan: AdminPlanKind; source?: string | null; created_at?: string }[],
   now: Date = new Date(),
 ): AdminUserTotals {
-  const since = now.getTime() - SEVEN_DAYS_MS
+  const nowMs = now.getTime()
+  const organic = users.filter((user) => !isGrantedOrPromoPlan(user.plan, user.source))
   return {
     users: users.length,
     pro: users.filter((user) => user.plan !== "free").length,
@@ -126,11 +206,21 @@ export function summarizeAdminUsers(
     firstFifty: users.filter((user) => user.plan === "first_fifty").length,
     adminGrant: users.filter((user) => user.source === "admin_grant").length,
     free: users.filter((user) => user.plan === "free").length,
-    signedUpLast7Days: users.filter((user) => {
-      const t = user.created_at ? Date.parse(user.created_at) : NaN
-      return Number.isFinite(t) && t >= since && t <= now.getTime()
-    }).length,
+    signedUpLast7Days: countSignupsBetween(users, nowMs - SEVEN_DAYS_MS, nowMs),
+    signedUpLast30Days: countSignupsBetween(users, nowMs - THIRTY_DAYS_MS, nowMs),
+    organicPaying: organic.filter((user) => countsAsPaying(user.plan, user.source)).length,
+    organicUsers: organic.length,
   }
+}
+
+/** Ejemplo: 2 de 69 (2,9 %). El 0 exacto se muestra sin decimales. */
+export function formatConversion(paying: number, total: number): string {
+  if (total <= 0) return "0 de 0 (0 %)"
+  const rounded = Math.round((paying / total) * 1000) / 10
+  const pctText = Number.isInteger(rounded)
+    ? rounded.toLocaleString("es-ES")
+    : rounded.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  return `${paying.toLocaleString("es-ES")} de ${total.toLocaleString("es-ES")} (${pctText} %)`
 }
 
 export function filterAdminUsers(users: AdminUserRow[], query: string): AdminUserRow[] {
