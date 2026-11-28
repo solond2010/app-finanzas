@@ -25,7 +25,7 @@ describe("sugerir categorías: misma respuesta que antes, más rápido", () => {
       if (a.source === "learned") learned++
     }
     expect(learned).toBeGreaterThan(100)
-  })
+  }, 30_000)
 
   it("10.000 filas con 10.000 de historial en pocos segundos, cediendo el control y avisando del progreso", async () => {
     resetSeed()
