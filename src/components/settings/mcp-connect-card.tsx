@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import Link from "next/link"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/components/ui/toast"
@@ -63,7 +64,10 @@ export function McpConnectCardView({
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-xs leading-5 text-muted-foreground">
-          Apunta gastos e ingresos desde un chat, y se verán en tu cuenta.
+          Apunta gastos e ingresos desde un chat, y se verán en tu cuenta.{" "}
+          <Link href="/mcp" className="font-semibold text-primary underline-offset-4 hover:underline">
+            Ver guía
+          </Link>
         </p>
         {!access ? (
           <ProOnlyNotice description="El MCP está en Pro. Si ya lo usabas en el plan gratis, lo conservas." />

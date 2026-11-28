@@ -16,6 +16,8 @@ describe("tarjeta Conectar con ChatGPT/Claude", () => {
       <McpConnectCardView tokens={[]} connectorsPublic={false} />,
     )
     expect(html).toContain("Conectar con ChatGPT/Claude")
+    expect(html).toContain("Ver guía")
+    expect(html).toContain('href="/mcp"')
     expect(html).toContain(MCP_ENDPOINT_URL)
     expect(html).toContain("Authorization: Bearer TU_TOKEN")
     expect(html).toContain("Próximamente")
