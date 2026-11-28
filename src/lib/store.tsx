@@ -5,6 +5,7 @@ import { findBlockingCategory, transactionMatchesCategoryKind } from "./category
 import { DEFAULT_CATEGORY_COLOR, isMissingCategoryColor, normalizeCategoryColor } from "./category-color"
 import { createContext, useContext, useReducer, useEffect, useCallback, useMemo, useRef, useState, type ReactNode } from "react"
 import { dbSelect, dbUpsert, dbDeleteIn } from "./db-client"
+import { changedRows, fingerprint, markBatchSaved, planBatches, runBatches, SYNC_BATCH_SIZE, type TxRow } from "./sync-batches"
 import { signedAmount, isInitialTx, isLocalOnlyOpeningTx, collectSaldoDeltas, transactionsForSync, isPendingSaldoDelta, type PendingSaldoDelta } from "./saldo-sync"
 import { reportClientError } from "./report-error-client"
 import { isSyncNetworkError } from "./sync-offline-notice"
@@ -567,8 +568,10 @@ interface SyncStatusContextValue {
   localBackupStatus: "idle" | "saved" | "error"
   retryLocalBackup: () => void
   pendingSync: boolean
+  /** Tandas de movimientos enviadas / total, mientras se guardan varias. */
+  progress: { done: number; total: number } | null
 }
-const SyncStatusContext = createContext<SyncStatusContextValue>({ status: "idle", failedStep: null, retrySync: () => {}, lastSyncedAt: null, localBackupStatus: "idle", retryLocalBackup: () => {}, pendingSync: false })
+const SyncStatusContext = createContext<SyncStatusContextValue>({ status: "idle", failedStep: null, retrySync: () => {}, lastSyncedAt: null, localBackupStatus: "idle", retryLocalBackup: () => {}, pendingSync: false, progress: null })
 
 const LOCAL_STATE_KEY = "app-finanzas-data"
 const LOCAL_OUTBOX_KEY = "app-finanzas-outbox-v1"
@@ -672,6 +675,9 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   // Generación de cambios locales: solo se limpia dirty si el sync terminó
   // sin que hubiera nuevas acciones en medio.
   const dirtyGenerationRef = useRef(0)
+  // Huellas de lo que el servidor ya tiene: solo se envían movimientos nuevos o cambiados.
+  const syncedTxRef = useRef<Map<string, string>>(new Map())
+  const [syncProgress, setSyncProgress] = useState<{ done: number; total: number } | null>(null)
 
   // Una lectura completa de las cinco tablas confirma el estado de nube. Si
   // una escritura anterior falló después de guardar movimientos, esta lectura
@@ -702,6 +708,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         dispatch({ type: "SET_STATE", payload: { ...local, categories: mergeDefaultCategories(local.categories) } })
       } else if (hasRemoteData(remote)) {
         skipNextSyncRef.current = true
+        syncedTxRef.current = syncedTransactionFingerprints(remote.transactions)
         dispatch({ type: "SET_STATE", payload: { ...remote, categories: mergeDefaultCategories(remote.categories) } })
         confirmRemoteSync()
       } else {
@@ -750,6 +757,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         if (dirtyRef.current) return
         if (remote) {
           skipNextSyncRef.current = true
+          syncedTxRef.current = syncedTransactionFingerprints(remote.transactions)
           dispatch({ type: "SET_STATE", payload: { ...remote, categories: mergeDefaultCategories(remote.categories) } })
           confirmRemoteSync()
         }
@@ -809,8 +817,14 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     const deltasSnapshot = pendingSaldoDeltasRef.current.slice()
     const generationAtStart = dirtyGenerationRef.current
     syncChainRef.current = syncChainRef.current
-      .then(() => syncToSupabase(stateRef.current, deletesSnapshot, { saldoDeltas: deltasSnapshot }))
+      .then(() => syncToSupabase(stateRef.current, deletesSnapshot, {
+        saldoDeltas: deltasSnapshot,
+        synced: syncedTxRef.current,
+        // «Importando… X de N» solo cuando hay más de una tanda.
+        onProgress: (done, total) => { if (mountedRef.current && total > SYNC_BATCH_SIZE) setSyncProgress(done < total ? { done, total } : null) },
+      }))
       .then(() => {
+        if (mountedRef.current) setSyncProgress(null)
         if (!mountedRef.current) return
         for (const id of deletesSnapshot.accounts) pendingDeletesRef.current.accounts.delete(id)
         for (const id of deletesSnapshot.transactions) pendingDeletesRef.current.transactions.delete(id)
@@ -837,6 +851,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       .catch((err) => {
         console.error("[Finance] Error al sincronizar con Supabase:", err)
         if (!mountedRef.current) return
+        setSyncProgress(null)
         if (isSyncNetworkError(err)) {
           setPendingSync(true)
           setSyncStatus("offline")
@@ -996,7 +1011,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   // cambio en cualquier parte del árbol forzaba un re-render de absolutamente
   // todo lo que usa useFinance() en la app.
   const contextValue = useMemo(() => ({ state, dispatch: trackedDispatch, loading }), [state, trackedDispatch, loading])
-  const syncStatusValue = useMemo(() => ({ status: syncStatus, failedStep: failedSyncStep, retrySync, lastSyncedAt, localBackupStatus, retryLocalBackup, pendingSync }), [syncStatus, failedSyncStep, retrySync, lastSyncedAt, localBackupStatus, retryLocalBackup, pendingSync])
+  const syncStatusValue = useMemo(() => ({ status: syncStatus, failedStep: failedSyncStep, retrySync, lastSyncedAt, localBackupStatus, retryLocalBackup, pendingSync, progress: syncProgress }), [syncStatus, failedSyncStep, retrySync, lastSyncedAt, localBackupStatus, retryLocalBackup, pendingSync, syncProgress])
 
   return (
     <FinanceContext.Provider value={contextValue}>
@@ -1118,12 +1133,31 @@ export function collectDeletesFromAction(state: FinanceState, action: Action, pe
   }
 }
 
-async function syncToSupabase(state: FinanceState, pending: PendingDeletes, opts: { saldoDeltas?: PendingSaldoDelta[] } = {}) {
+/** Huellas de los movimientos tal y como los tiene el servidor (tras una carga remota). */
+export function syncedTransactionFingerprints(transactions: Transaction[]): Map<string, string> {
+  const rows = transactionsForSync(transactions).map((t) => unformatTransaction(t) as unknown as TxRow)
+  return new Map(rows.map((row) => [row.id, fingerprint(row)]))
+}
+
+async function syncToSupabase(
+  state: FinanceState,
+  pending: PendingDeletes,
+  opts: { saldoDeltas?: PendingSaldoDelta[]; synced?: Map<string, string>; onProgress?: (done: number, total: number) => void } = {},
+) {
   // El saldo absoluto de cuentas existentes ya no se envía; el servidor lo
   // ignora y solo aplica deltas calculados a partir de los movimientos.
   await syncStep("cuentas", () => dbUpsert("accounts", state.accounts.map(a => unformatAccount(a)), { preserveExistingSaldo: true }))
-  const txRows = transactionsForSync(state.transactions).map((t) => unformatTransaction(t))
-  await syncStep("movimientos", () => dbUpsert("transactions", txRows, { saldoDeltas: opts.saldoDeltas ?? [], deleteIds: [...pending.transactions] }))
+  const txRows = transactionsForSync(state.transactions).map((t) => unformatTransaction(t) as unknown as TxRow)
+  // Solo lo nuevo o cambiado, en tandas de 200 (antes: todo en una petición,
+  // que con ~1.600 movimientos ya no cabía). Cada tanda confirmada se marca
+  // como guardada; si una falla, el resto sigue pendiente para el reintento.
+  const synced = opts.synced ?? new Map<string, string>()
+  const batches = planBatches(changedRows(txRows, synced), [...pending.transactions])
+  await syncStep("movimientos", () => runBatches(batches, {
+    send: (batch, index) => dbUpsert("transactions", batch.rows, { saldoDeltas: index === 0 ? opts.saldoDeltas ?? [] : [], deleteIds: batch.deleteIds }),
+    onBatchSaved: (batch) => markBatchSaved(synced, batch),
+    onProgress: opts.onProgress,
+  }))
   await syncStep("fondos", () => dbUpsert("sinking_funds", state.sinkingFunds.map(sf => unformatSinkingFund(sf))))
   await syncStep("categorías", () => dbUpsert("categories", categoriesForSync(state.categories)))
   // Los presupuestos deben subirse DESPUÉS de las categorías: budgets.category_id

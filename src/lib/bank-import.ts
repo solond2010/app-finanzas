@@ -230,14 +230,26 @@ export function toMovements(table: Pick<BankTable, "rows" | "mapping" | "decimal
 
 const words = (s: string) => new Set(norm(s).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !/^\d+$/.test(w)))
 
-export function similarDescription(a: string, b: string): boolean {
-  const na = norm(a), nb = norm(b)
+export type PreparedDescription = { n: string; w: Set<string> }
+
+/** Descripción ya normalizada, para comparar muchas veces sin recalcular. */
+export function prepareDescription(s: string): PreparedDescription {
+  return { n: norm(s), w: words(s) }
+}
+
+/** Igual que similarDescription, pero con descripciones ya preparadas. */
+export function similarPrepared(a: PreparedDescription, b: PreparedDescription): boolean {
+  const na = a.n, nb = b.n
   if (!na || !nb || na.includes(nb) || nb.includes(na)) return true
-  const wa = words(a), wb = words(b)
+  const wa = a.w, wb = b.w
   if (!wa.size || !wb.size) return true
   let common = 0
   for (const w of wa) if (wb.has(w)) common++
   return common / Math.min(wa.size, wb.size) >= 0.5
+}
+
+export function similarDescription(a: string, b: string): boolean {
+  return similarPrepared(prepareDescription(a), prepareDescription(b))
 }
 
 /** Movimientos que ya existen en la cuenta: misma fecha e importe y

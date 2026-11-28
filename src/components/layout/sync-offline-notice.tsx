@@ -8,6 +8,16 @@ import { shouldShowSyncOfflineNotice, SYNC_OFFLINE_NOTICE } from "@/lib/sync-off
 export function SyncOfflineNotice() {
   const finance = useSyncStatus()
   const investment = useInvestmentSyncStatus()
+  // Guardado de muchos movimientos por tandas: progreso visible en móvil y escritorio.
+  if (finance.status === "syncing" && finance.progress) {
+    return (
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[calc(var(--mobile-header-h)+0.5rem)] z-40 flex justify-center px-3 lg:top-4">
+        <p className="max-w-[min(100%,24rem)] rounded-full border border-border bg-background/95 px-3.5 py-1.5 text-center text-xs font-medium leading-5 text-foreground shadow-sm backdrop-blur-md">
+          Importando… {finance.progress.done.toLocaleString("es-ES")} de {finance.progress.total.toLocaleString("es-ES")}
+        </p>
+      </div>
+    )
+  }
   if (!shouldShowSyncOfflineNotice({
     financeStatus: finance.status,
     financePending: finance.pendingSync,

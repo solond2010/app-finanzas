@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { AlertCircle, CheckCircle, Upload } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -11,7 +11,7 @@ import { formatMoney } from "@/lib/currency"
 
 import { dbDeleteIn } from "@/lib/db-client"
 import { decodeBytes, findDuplicates, readBankCsv, toMovements, type BankTable, type ColumnMapping, type ParsedMovement } from "@/lib/bank-import"
-import { suggestCategory } from "@/lib/categorize-import"
+import { suggestCategoriesInChunks, type CategorySuggestion } from "@/lib/categorize-import"
 import { generateId, useFinance, type Transaction } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
@@ -112,19 +112,26 @@ export function BankImportDialog({ open, onOpenChange }: { open: boolean; onOpen
     () => state.categories.map((c) => ({ name: c.name, kind: c.kind })),
     [state.categories],
   )
-  const suggestions = useMemo(() => {
-    const map = new Map<number, ReturnType<typeof suggestCategory>>()
-    if (!parsed) return map
-    for (const m of parsed.movements) {
-      map.set(m.row, suggestCategory(m.descripcion, m.tipo, historyForLearn, namedCategories))
-    }
-    return map
+  // Las sugerencias se calculan por trozos, cediendo el control al navegador:
+  // con 10.000–20.000 filas la pantalla ya no se congela y se ve el progreso.
+  const [suggestionState, setSuggestionState] = useState<{ source: typeof parsed; map: Map<number, CategorySuggestion> } | null>(null)
+  const [suggestProgress, setSuggestProgress] = useState<{ done: number; total: number } | null>(null)
+  useEffect(() => {
+    if (!parsed) return
+    const signal = { aborted: false }
+    suggestCategoriesInChunks(parsed.movements, historyForLearn, namedCategories, {
+      signal,
+      onProgress: (done, total) => { if (!signal.aborted) setSuggestProgress(done < total ? { done, total } : null) },
+    }).then((map) => { if (map && !signal.aborted) setSuggestionState({ source: parsed, map }) })
+    return () => { signal.aborted = true }
   }, [parsed, historyForLearn, namedCategories])
+  const suggestionsReady = !parsed || suggestionState?.source === parsed
+  const suggestions = useMemo(() => (suggestionState?.source === parsed ? suggestionState.map : new Map<number, CategorySuggestion>()), [suggestionState, parsed])
 
   const categoryFor = (m: ParsedMovement) => categoryByRow[m.row] ?? suggestions.get(m.row)?.category ?? (m.tipo === "ingreso" ? "Otros ingresos" : "Otros gastos")
 
   const doImport = () => {
-    if (!parsed || !account) return
+    if (!parsed || !account || !suggestionsReady) return
     const batch = generateId()
     const chosen = parsed.movements.filter((m) => selected.has(m.row))
     if (!chosen.length) return
@@ -269,7 +276,9 @@ export function BankImportDialog({ open, onOpenChange }: { open: boolean; onOpen
               <Button type="button" variant="outline" onClick={reset}>Elegir otro archivo</Button>
               <div className="flex items-center justify-between gap-3 sm:justify-end">
                 <span className="text-xs text-muted-foreground"><Sensitive>−{formatMoney(totals.gastos, currency)} · +{formatMoney(totals.ingresos, currency)}</Sensitive></span>
-                <Button type="button" className="h-11 px-5" disabled={!chosen.length} onClick={doImport}>Confirmar {chosen.length}</Button>
+                <Button type="button" className="h-11 px-5" disabled={!chosen.length || !suggestionsReady} onClick={doImport}>
+                  {suggestionsReady ? `Confirmar ${chosen.length}` : suggestProgress ? `Importando… ${suggestProgress.done.toLocaleString("es-ES")} de ${suggestProgress.total.toLocaleString("es-ES")}` : "Preparando…"}
+                </Button>
               </div>
             </div>
             <p className="text-[11px] text-muted-foreground">Sugerimos una categoría (Sugerido o Aprendido de lo que ya clasificaste). Siempre puedes cambiarla ahora o luego en Movimientos.</p>

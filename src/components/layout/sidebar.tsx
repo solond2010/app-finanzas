@@ -62,7 +62,7 @@ export function Sidebar({ showAdminNav = false }: { showAdminNav?: boolean }) {
   const pathname = usePathname()
   const admin = useAdminNav(pathname, showAdminNav)
   const items = admin.showAdminLink ? [...navItems, { href: ADMIN_HREF, label: "Administración", icon: ShieldCheck }] : navItems
-  const { status: syncStatus, failedStep: syncFailedStep, retrySync, lastSyncedAt } = useSyncStatus()
+  const { status: syncStatus, failedStep: syncFailedStep, retrySync, lastSyncedAt, progress: syncProgress } = useSyncStatus()
   const { status: investmentSyncStatus, retrySync: retryInvestmentSync } = useInvestmentSyncStatus()
   const retryAllSync = () => { retrySync(); retryInvestmentSync() }
   const { privacy, toggle: togglePrivacy } = usePrivacy()
@@ -136,7 +136,9 @@ export function Sidebar({ showAdminNav = false }: { showAdminNav?: boolean }) {
         ? {
             label: syncStatus === "syncing" && investmentSyncStatus === "syncing"
               ? "Sincronizando datos e inversiones…"
-              : syncStatus === "syncing" ? "Sincronizando tus datos…" : "Sincronizando inversiones…",
+              : syncStatus === "syncing"
+                ? syncProgress ? `Importando… ${syncProgress.done.toLocaleString("es-ES")} de ${syncProgress.total.toLocaleString("es-ES")}` : "Sincronizando tus datos…"
+                : "Sincronizando inversiones…",
             icon: <Loader2 className="h-3.5 w-3.5 animate-spin" />,
             className: "text-amber-500",
             retry: false,
