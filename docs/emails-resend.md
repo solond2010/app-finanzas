@@ -37,3 +37,30 @@ Requiere un dominio propio verificado (ver la recomendación de dominio).
 3. Prueba: «¿Olvidaste tu contraseña?» con una cuenta de prueba.
 
 Nada de esto cuesta dinero salvo el dominio.
+
+
+## 3. Copia de los correos de contacto@ al Revisor
+
+Los mensajes que llegan a la inbox de Resend `contacto@migarra.app` se pueden
+copiar (solo lectura) a `migarra@mail.grokbot.com` con el endpoint
+`POST /api/webhooks/resend-inbound`.
+
+Resend no ofrece un reenvío automático nativo de toda la inbox: solo un
+«Forward» manual por hilo. El endpoint verifica la firma Svix, lee el cuerpo
+por la API (el webhook no lo trae), evita bucles (no reenvía lo que viene del
+Revisor ni lo que sale de contacto@) y es idempotente por `email_id`.
+
+Para activarlo (después de desplegar el código):
+
+1. En Resend → API Keys, crea una clave nueva con permiso *Full access* (hace
+   falta para leer el correo recibido y enviarlo). No sustituyas ni rotres
+   claves existentes. En Vercel → proyecto `app-finanzas` → Environment
+   Variables (Production), añade `RESEND_API_KEY` si aún no está.
+2. En Resend → Webhooks → Add Webhook:
+   - URL: `https://www.migarra.app/api/webhooks/resend-inbound`
+   - Eventos: `inbox.email.received` (y, si se usa receiving de dominio,
+     también `email.received`)
+   - Copia el secreto de firma (`whsec_…`) a Vercel Production como
+     `RESEND_INBOUND_WEBHOOK_SECRET`
+3. Redeploy de Production para que cargue las variables. Luego envía un correo
+   de prueba a `contacto@migarra.app` y comprueba que llega la copia.
