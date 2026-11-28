@@ -22,7 +22,7 @@ export default function PrivacidadPage() {
       </section>
       <section>
         <h2>Para qué los usamos</h2>
-        <p>Solo para que la app funcione: mostrarte tus cuentas, gráficos y resúmenes, y mejorar Garra con tus comentarios. <strong>No vendemos tus datos, no los cedemos a terceros para publicidad y no usamos herramientas de analítica ni publicidad.</strong></p>
+        <p>Solo para que la app funcione: mostrarte tus cuentas, gráficos y resúmenes, y mejorar Garra con tus comentarios. <strong>No vendemos tus datos ni los cedemos a terceros para publicidad.</strong> Para saber qué páginas se visitan usamos la analítica de visitas de Vercel: no utiliza cookies y solo trabaja con datos agregados y anónimos, sin identificarte.</p>
         <p>Si te haces Pro, el cobro lo procesa <strong>Stripe</strong>, que actúa como encargado del pago. Garra no guarda los datos de tu tarjeta.</p>
         <p>Si conectas el <strong>MCP</strong> (por ejemplo con ChatGPT o Claude), los datos que consultes o apuntes a través de esa conexión salen hacia ese servicio para poder atenderte. Tú decides cuándo conectar o revocar el acceso. Si ya lo usabas en el plan gratis, lo conservas.</p>
       </section>

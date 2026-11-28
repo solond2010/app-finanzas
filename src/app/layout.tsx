@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next"
 import { Bricolage_Grotesque, Geist_Mono, Inter } from "next/font/google"
 import { cookies } from "next/headers"
 import "./globals.css"
+import { Analytics } from "@vercel/analytics/next"
 import { VersionWatcher } from "@/components/shared/version-watcher"
 import { ErrorReporter } from "@/components/shared/error-reporter"
 
@@ -63,6 +64,7 @@ export default async function RootLayout({
     >
       <body className="min-h-svh bg-background font-sans antialiased">
         {children}
+        <Analytics />
         <VersionWatcher />
         <ErrorReporter />
       </body>
