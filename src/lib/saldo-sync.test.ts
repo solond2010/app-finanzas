@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 import {
-  accountSaldoDivergesFromLedger,
   collectSaldoDeltas,
   shouldApplySaldoDelta,
   stripSaldoFromExistingAccounts,
@@ -36,14 +35,6 @@ const tx = (overrides: Partial<Transaction> = {}): Transaction => ({
 })
 
 const empty: FinanceState = { accounts: [], transactions: [], sinkingFunds: [], categories: [], budgets: [] }
-
-describe("aviso de ajuste de saldo", () => {
-  it("detecta cuando el saldo y el ledger no cuadran, y no si solo hay un residual sintético en memoria", () => {
-    expect(accountSaldoDivergesFromLedger(account({ saldo: 50 }), [tx({ monto: 40 })])).toBe(true)
-    expect(accountSaldoDivergesFromLedger(account({ saldo: 50 }), [tx({ monto: 50 })])).toBe(false)
-    expect(accountSaldoDivergesFromLedger(account({ saldo: 50 }), [tx({ id: "adj_init_acc1", monto: 50, categoria: "Saldo inicial", localOnly: true })])).toBe(true)
-  })
-})
 
 describe("sync payload", () => {
   it("no envía movimientos localOnly y quita el saldo de cuentas ya existentes", () => {

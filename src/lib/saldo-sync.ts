@@ -14,16 +14,6 @@ export function isLocalOnlyOpeningTx(t: Pick<Transaction, "id" | "localOnly">): 
   return t.localOnly === true
 }
 
-export function accountLedgerSum(transactions: Transaction[], accountId: string): number {
-  return transactions
-    .filter((t) => t.cuenta_id === accountId && !isLocalOnlyOpeningTx(t))
-    .reduce((sum, t) => sum + signedAmount(t), 0)
-}
-
-export function accountSaldoDivergesFromLedger(account: Account, transactions: Transaction[], epsilon = 0.005): boolean {
-  return Math.abs(account.saldo - accountLedgerSum(transactions, account.id)) >= epsilon
-}
-
 /** init_ que, si se ignora, deja el ledger igual al saldo guardado. Solo se ocultan en memoria. */
 export function phantomInitIds(accounts: Account[], transactions: Transaction[], epsilon = 0.005): string[] {
   const ids: string[] = []
