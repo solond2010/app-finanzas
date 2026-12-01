@@ -1,13 +1,21 @@
 import { describe, expect, it } from "vitest"
-import { goalProgress, parseGoalRows, suggestedGoalAmounts, cleanGoalName, type WealthGoal } from "./wealth-goals"
+import {
+  goalProgress,
+  parseGoalRows,
+  suggestedGoalAmounts,
+  cleanGoalName,
+  type WealthGoal,
+  legacySeededWealthGoals,
+  excludeLegacySeededStaircase,
+  excludeLegacySeededStaircaseRows,
+  visibleProjectionGoals,
+  parseEuroInput,
+} from "./wealth-goals"
 import { upcomingMilestones, milestoneStepFor } from "./wealth-milestones"
 
 // Escalera fija anterior (la que se guarda a Moha en la migración).
 function ladder(): WealthGoal[] {
-  const out: WealthGoal[] = []
-  const push = (from: number, to: number, step: number) => { for (let v = from; v <= to; v += step) out.push({ id: `obj_${v}`, amount: v, name: null }) }
-  push(2500, 25000, 2500); push(30000, 100000, 5000); push(110000, 250000, 10000); push(275000, 500000, 25000); push(550000, 1000000, 50000); push(1100000, 2000000, 100000)
-  return out
+  return legacySeededWealthGoals()
 }
 
 describe("goalProgress", () => {
@@ -55,7 +63,6 @@ describe("parseGoalRows / cleanGoalName / suggestedGoalAmounts", () => {
   })
 })
 
-import { parseEuroInput } from "./wealth-goals"
 describe("parseEuroInput", () => {
   it("entiende importes escritos a la española", () => {
     expect(parseEuroInput("2.500")).toBe(2500)
@@ -67,5 +74,55 @@ describe("parseEuroInput", () => {
     expect(parseEuroInput("0")).toBeNull()
     expect(parseEuroInput("abc")).toBeNull()
     expect(parseEuroInput("")).toBeNull()
+  })
+})
+
+describe("excludeLegacySeededStaircase", () => {
+  it("quita las 70 de la siembra y deja una meta propia", () => {
+    const own = { id: "mía", amount: 8000, name: "Viaje" }
+    expect(excludeLegacySeededStaircase([...ladder(), own])).toEqual([own])
+  })
+
+  it("no toca las 5 sugerencias ni una meta suelta con id de escalón", () => {
+    const suggested = suggestedGoalAmounts(5981.86, 5).map((amount) => ({ id: `obj_${amount}`, amount, name: null }))
+    expect(suggested).toHaveLength(5)
+    expect(excludeLegacySeededStaircase(suggested)).toEqual(suggested)
+    const single = [{ id: "obj_2500", amount: 2500, name: null }]
+    expect(excludeLegacySeededStaircase(single)).toEqual(single)
+  })
+
+  it("no quita la escalera si las 70 tienen nombre", () => {
+    const named = ladder().map((goal) => ({ ...goal, name: "Meta" }))
+    expect(excludeLegacySeededStaircase(named)).toEqual(named)
+  })
+
+  it("en filas crudas del API también descarta la siembra completa", () => {
+    const rows = ladder().map((goal) => ({ id: goal.id, amount: `${goal.amount}.00`, name: null }))
+    expect(excludeLegacySeededStaircaseRows(rows)).toEqual([])
+    expect(excludeLegacySeededStaircaseRows(rows.slice(0, 5))).toHaveLength(5)
+  })
+})
+
+describe("visibleProjectionGoals", () => {
+  it("enseña la última conseguida y las 3 siguientes, y cuenta el resto", () => {
+    const view = visibleProjectionGoals(ladder(), 5981.86, 3)
+    expect(view.lastAchieved?.amount).toBe(5000)
+    expect(view.upcoming.map((goal) => goal.amount)).toEqual([7500, 10000, 12500])
+    expect(view.visible.map((goal) => goal.amount)).toEqual([5000, 7500, 10000, 12500])
+    expect(view.hiddenCount).toBe(66)
+  })
+
+  it("sin metas conseguidas enseña solo las 3 próximas", () => {
+    const goals = suggestedGoalAmounts(0, 5).map((amount) => ({ id: `obj_${amount}`, amount, name: null }))
+    const view = visibleProjectionGoals(goals, 0, 3)
+    expect(view.lastAchieved).toBeNull()
+    expect(view.visible.map((goal) => goal.amount)).toEqual([2500, 5000, 7500])
+    expect(view.hiddenCount).toBe(2)
+  })
+
+  it("si no hay metas, la lista queda vacía", () => {
+    const view = visibleProjectionGoals([], 5981.86)
+    expect(view.visible).toEqual([])
+    expect(view.hiddenCount).toBe(0)
   })
 })

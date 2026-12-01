@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { Flag, Sparkles, Target } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
@@ -12,6 +12,7 @@ import { getCurrencyByAccount } from "@/lib/calculations"
 import { localDateKey } from "@/lib/date-utils"
 import { formatMoney } from "@/lib/currency"
 import { openGoalsEditor, useWealthGoals } from "@/lib/use-wealth-goals"
+import { visibleProjectionGoals } from "@/lib/wealth-goals"
 import { useFinance } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
@@ -22,12 +23,15 @@ export function ProjectionCard({ netWorth }: { netWorth: number }) {
   const locked = plan.enabled && !isProAccess(plan)
   const { state } = useFinance()
   const { goals, loaded } = useWealthGoals()
+  const [showAll, setShowAll] = useState(false)
   const avg = useMemo(
     () => averageMonthlySavings(state.transactions, localDateKey(), 3, getCurrencyByAccount(state.accounts)),
     [state.transactions, state.accounts],
   )
   const yearAhead = projectNetWorth(netWorth, avg, 12)
   const sorted = useMemo(() => [...goals].sort((a, b) => a.amount - b.amount), [goals])
+  const listedView = useMemo(() => visibleProjectionGoals(sorted, netWorth, 3), [sorted, netWorth])
+  const listed = showAll ? sorted : listedView.visible
 
   const body = (
     <section className="rounded-2xl border border-[color-mix(in_oklch,var(--gold),transparent_70%)] bg-card p-4 sm:p-6" aria-label="Metas y proyección">
@@ -56,7 +60,7 @@ export function ProjectionCard({ netWorth }: { netWorth: number }) {
           <li className="h-16 animate-pulse rounded-xl bg-muted/40" aria-label="Cargando metas" />
         ) : sorted.length === 0 ? (
           <li className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">Aún no tienes metas de patrimonio. Crea una para ver el progreso y en cuántos meses la alcanzarías.</li>
-        ) : sorted.map((goal) => {
+        ) : listed.map((goal) => {
           const remaining = Math.max(0, goal.amount - netWorth)
           const pct = goal.amount <= 0 ? 100 : Math.max(0, Math.min(100, Math.round((netWorth / goal.amount) * 100)))
           const eta = monthsLabel(monthsToGoal(remaining, avg))
@@ -81,6 +85,13 @@ export function ProjectionCard({ netWorth }: { netWorth: number }) {
           )
         })}
       </ul>
+      {loaded && listedView.hiddenCount > 0 && (
+        <div className="mt-3">
+          <Button type="button" size="sm" variant="ghost" className="h-8 px-2 text-xs" onClick={() => setShowAll((open) => !open)}>
+            {showAll ? "Ver menos" : "Ver todas"}
+          </Button>
+        </div>
+      )}
     </section>
   )
 

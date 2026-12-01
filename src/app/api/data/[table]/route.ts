@@ -9,6 +9,7 @@ import { prepareCategoryRowsForUpsert } from "@/lib/category-color"
 import { classifyTransactionWrites, type ExistingTransaction } from "@/lib/server/saldo-delta"
 import { accountsForSaldoSafeUpsert, applyComputedSaldoDeltas, netSaldoDeltasFromWrites, groupRowsByColumns, toLedgerTx } from "@/lib/server/saldo-write"
 import { chunk, forEachIdChunk } from "@/lib/server/id-chunks"
+import { excludeLegacySeededStaircaseRows } from "@/lib/wealth-goals"
 
 // Únicas tablas a las que esta ruta puede dar acceso — evita que un valor de
 // [table] arbitrario llegue a supabase.from(). El navegador ya no tiene la
@@ -227,6 +228,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ tab
       if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     }
     return NextResponse.json({ ok: true })
+  }
+
+  if (table === "wealth_goals") {
+    outgoingRows = excludeLegacySeededStaircaseRows(outgoingRows)
+    if (outgoingRows.length === 0) return NextResponse.json({ ok: true })
   }
 
   // user_id lo pone SIEMPRE el servidor: el navegador no puede escribir a

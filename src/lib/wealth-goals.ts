@@ -7,6 +7,76 @@ export const MAX_WEALTH_GOALS = 100
 export const MAX_GOAL_NAME = 40
 const MAX_GOAL_AMOUNT = 100_000_000_000
 
+/** Escalera que se guardó una vez como siembra (2.500 € … 2.000.000 €). */
+function rangeInclusive(from: number, to: number, step: number): number[] {
+  const out: number[] = []
+  for (let value = from; value <= to; value += step) out.push(value)
+  return out
+}
+
+export const LEGACY_SEEDED_WEALTH_GOAL_AMOUNTS: readonly number[] = [
+  ...rangeInclusive(2_500, 25_000, 2_500),
+  ...rangeInclusive(30_000, 100_000, 5_000),
+  ...rangeInclusive(110_000, 250_000, 10_000),
+  ...rangeInclusive(275_000, 500_000, 25_000),
+  ...rangeInclusive(550_000, 1_000_000, 50_000),
+  ...rangeInclusive(1_100_000, 2_000_000, 100_000),
+]
+
+const LEGACY_SEEDED_AMOUNT_SET = new Set(LEGACY_SEEDED_WEALTH_GOAL_AMOUNTS)
+
+export function legacySeededWealthGoals(): WealthGoal[] {
+  return LEGACY_SEEDED_WEALTH_GOAL_AMOUNTS.map((amount) => ({ id: `obj_${amount}`, amount, name: null }))
+}
+
+/** Fila de la siembra antigua: id obj_<importe>, sin nombre e importe de esa escalera. */
+export function isLegacySeededGoal(goal: Pick<WealthGoal, "id" | "amount" | "name">): boolean {
+  const amount = Math.round(goal.amount * 100) / 100
+  if (!LEGACY_SEEDED_AMOUNT_SET.has(amount)) return false
+  if (goal.id !== `obj_${Math.round(amount)}`) return false
+  return cleanGoalName(goal.name) === null
+}
+
+/** Si están las 70 de la siembra, las quita y deja el resto (sugerencias sueltas no se tocan). */
+export function excludeLegacySeededStaircase<T extends Pick<WealthGoal, "id" | "amount" | "name">>(goals: T[]): T[] {
+  const seededIds = new Set(goals.filter(isLegacySeededGoal).map((goal) => goal.id))
+  if (seededIds.size !== LEGACY_SEEDED_WEALTH_GOAL_AMOUNTS.length) return goals
+  return goals.filter((goal) => !seededIds.has(goal.id))
+}
+
+/** Igual que excludeLegacySeededStaircase, para filas crudas del API. */
+export function excludeLegacySeededStaircaseRows(rows: Record<string, unknown>[]): Record<string, unknown>[] {
+  const parsed = parseGoalRows(rows)
+  if (excludeLegacySeededStaircase(parsed).length === parsed.length) return rows
+  const drop = new Set(parsed.filter(isLegacySeededGoal).map((goal) => goal.id))
+  return rows.filter((row) => typeof row.id !== "string" || !drop.has(row.id))
+}
+
+export type VisibleProjectionGoals = {
+  visible: WealthGoal[]
+  upcoming: WealthGoal[]
+  lastAchieved: WealthGoal | null
+  hiddenCount: number
+}
+
+/** En la lista de proyección: la última conseguida (si hay) y las siguientes pendientes. */
+export function visibleProjectionGoals(goals: WealthGoal[], netWorth: number, upcomingCount = 3): VisibleProjectionGoals {
+  const value = Number.isFinite(netWorth) ? netWorth : 0
+  const sorted = sortGoals(goals)
+  const achieved = sorted.filter((goal) => goal.amount <= value)
+  const pending = sorted.filter((goal) => goal.amount > value)
+  const lastAchieved = achieved.length ? achieved[achieved.length - 1]! : null
+  const upcoming = pending.slice(0, Math.max(0, Math.floor(upcomingCount)))
+  const visible = lastAchieved ? [lastAchieved, ...upcoming] : upcoming
+  const visibleIds = new Set(visible.map((goal) => goal.id))
+  return {
+    visible,
+    upcoming,
+    lastAchieved,
+    hiddenCount: sorted.filter((goal) => !visibleIds.has(goal.id)).length,
+  }
+}
+
 /** Ordena de menor a mayor importe (y por nombre si empatan). */
 export function sortGoals(goals: WealthGoal[]): WealthGoal[] {
   return goals.slice().sort((a, b) => a.amount - b.amount || (a.name ?? "").localeCompare(b.name ?? "", "es"))

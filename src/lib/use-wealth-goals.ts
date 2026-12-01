@@ -2,7 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from "react"
 import { dbDeleteIn, dbSelect, dbUpsert } from "./db-client"
-import { parseGoalRows, sortGoals, type WealthGoal } from "./wealth-goals"
+import { excludeLegacySeededStaircase, parseGoalRows, sortGoals, type WealthGoal } from "./wealth-goals"
 
 // Objetivos de patrimonio del usuario (tabla wealth_goals). Un único almacén
 // en memoria compartido por Inicio y Analíticas: se pide una vez y, al
@@ -26,7 +26,7 @@ function load() {
         emit({ ...snapshot, loaded: true, failed: true })
         return
       }
-      emit({ goals: parseGoalRows(rows), loaded: true, failed: false })
+      emit({ goals: excludeLegacySeededStaircase(parseGoalRows(rows)), loaded: true, failed: false })
     })
     .finally(() => { inflight = null })
 }
@@ -41,9 +41,12 @@ const SERVER_SNAPSHOT: Snapshot = { goals: [], loaded: false, failed: false }
 
 /** Guarda la lista completa: borra los que ya no están y guarda el resto. */
 async function saveGoals(next: WealthGoal[]): Promise<void> {
-  const sorted = sortGoals(next)
+  const sorted = excludeLegacySeededStaircase(sortGoals(next))
   const keep = new Set(sorted.map((g) => g.id))
-  const removed = snapshot.goals.filter((g) => !keep.has(g.id)).map((g) => g.id)
+  const removed = [...new Set([
+    ...snapshot.goals.filter((g) => !keep.has(g.id)).map((g) => g.id),
+    ...next.filter((g) => !keep.has(g.id)).map((g) => g.id),
+  ])]
   if (removed.length) await dbDeleteIn("wealth_goals", removed)
   if (sorted.length) await dbUpsert("wealth_goals", sorted.map((g) => ({ id: g.id, amount: g.amount, name: g.name })))
   emit({ goals: sorted, loaded: true, failed: false })
