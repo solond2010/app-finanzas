@@ -76,6 +76,27 @@ export type AddTransactionInput = {
   descripcion: string
 }
 
+export type MovementView = {
+  id: string
+  fecha: string
+  monto: number
+  tipo: McpTipo
+  cuenta_id: string
+  cuenta: string
+  categoria: string
+  nota: string
+  traspaso: boolean
+}
+
+export type DeleteTransactionResult = {
+  borrado: boolean
+  requiere_confirmacion: boolean
+  traspaso: boolean
+  movimientos: MovementView[]
+  saldos?: Array<{ cuenta_id: string; cuenta: string; saldo: number; currency: string | null }>
+  mensaje: string
+}
+
 export type ToolError = { ok: false; status: 400 | 403 | 404 | 409; error: string }
 export type ToolOk<T> = { ok: true; data: T }
 export type ToolResult<T> = ToolOk<T> | ToolError
@@ -88,6 +109,12 @@ export type McpStore = {
   getPlan(userId: string): Promise<McpPlanContext>
   insertTransaction(userId: string, input: AddTransactionInput): Promise<McpTransaction>
   insertTransfer(userId: string, input: AddTransferInput): Promise<AddTransferResult>
+  /** Un movimiento del usuario por id (con etiquetas), o null si no existe o es de otro. */
+  getTransaction(userId: string, id: string): Promise<McpTransaction | null>
+  /** Movimientos del usuario que llevan una etiqueta (p. ej. traspaso:<id>). */
+  listTransactionsByTag(userId: string, tag: string): Promise<McpTransaction[]>
+  /** Borra por id solo filas del usuario y ajusta los saldos; devuelve lo que se borró de verdad. */
+  deleteTransactions(userId: string, ids: string[]): Promise<McpTransaction[]>
   listRecentTransactions(userId: string, limit: number): Promise<McpTransaction[]>
   /** Solo lectura: movimientos con etiquetas, para el resumen de caja. */
   listCashFlowTransactions(userId: string): Promise<McpCashFlowTx[]>
@@ -365,6 +392,111 @@ export async function addTransactionTool(
     descripcion,
   })
   return { ok: true, data: created }
+}
+
+/** Borrado en memoria (tests): quita las filas y deshace su efecto en el saldo, igual que la web. */
+export function applyDeleteInStore(accounts: McpAccount[], transactions: McpTransaction[], ids: string[]): McpTransaction[] {
+  const removed: McpTransaction[] = []
+  for (const id of ids) {
+    const index = transactions.findIndex((row) => row.id === id)
+    if (index < 0) continue
+    const [row] = transactions.splice(index, 1)
+    removed.push(row)
+    const target = accounts.find((item) => item.id === row.cuenta_id)
+    if (target) target.saldo = Math.round((target.saldo - signedAmount(row.tipo, row.monto)) * 100) / 100
+  }
+  return removed
+}
+
+async function movementView(store: McpStore, userId: string, row: McpTransaction, names: Map<string, string>): Promise<MovementView> {
+  if (!names.has(row.cuenta_id)) {
+    const account = await store.findAccount(userId, row.cuenta_id)
+    names.set(row.cuenta_id, account?.nombre ?? "")
+  }
+  return {
+    id: row.id,
+    fecha: row.fecha,
+    monto: row.monto,
+    tipo: row.tipo,
+    cuenta_id: row.cuenta_id,
+    cuenta: names.get(row.cuenta_id) ?? "",
+    categoria: row.categoria,
+    nota: row.descripcion,
+    traspaso: isTransferTagList(row.tags),
+  }
+}
+
+export async function deleteTransactionTool(
+  store: McpStore,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<ToolResult<DeleteTransactionResult>> {
+  const id = typeof args.id === "string" ? args.id.trim() : ""
+  if (!id) return { ok: false, status: 400, error: "id es obligatorio" }
+  if (args.confirmar !== undefined && args.confirmar !== null && typeof args.confirmar !== "boolean") {
+    return { ok: false, status: 400, error: "confirmar debe ser true o false" }
+  }
+  const confirmar = args.confirmar === true
+
+  // Solo se busca entre los movimientos del usuario autenticado; uno ajeno es indistinguible de uno que no existe.
+  const tx = await store.getTransaction(userId, id)
+  if (!tx) return { ok: false, status: 404, error: "El movimiento no existe" }
+
+  if (tx.id.startsWith("init_") || tx.id.startsWith("adj_")) {
+    return { ok: false, status: 400, error: "Es un saldo inicial o un ajuste de saldo, no un movimiento normal. No se puede borrar desde el conector." }
+  }
+
+  const tags = tx.tags ?? []
+  const legs: McpTransaction[] = [tx]
+  const isTransfer = isTransferTagList(tags)
+  if (isTransfer) {
+    const pairTag = tags.find((tag) => tag.startsWith("traspaso:"))
+    if (!pairTag) {
+      return { ok: false, status: 409, error: "Es un traspaso antiguo sin pareja identificable. Bórralo desde la web para no dejar el saldo descuadrado." }
+    }
+    const others = (await store.listTransactionsByTag(userId, pairTag)).filter((row) => row.id !== tx.id)
+    if (others.length > 1) {
+      return { ok: false, status: 409, error: "El traspaso tiene más de dos movimientos. No se borra nada; revísalo desde la web." }
+    }
+    legs.push(...others)
+  }
+
+  const names = new Map<string, string>()
+  if (!confirmar) {
+    const movimientos = await Promise.all(legs.map((row) => movementView(store, userId, row, names)))
+    return {
+      ok: true,
+      data: {
+        borrado: false,
+        requiere_confirmacion: true,
+        traspaso: isTransfer,
+        movimientos,
+        mensaje: isTransfer
+          ? "Esto borrará las dos partes del traspaso y devolverá el saldo a las dos cuentas. Si el usuario lo confirma, vuelve a llamar con confirmar=true."
+          : "Esto borrará el movimiento y devolverá su importe al saldo de la cuenta. Si el usuario lo confirma, vuelve a llamar con confirmar=true.",
+      },
+    }
+  }
+
+  const deleted = await store.deleteTransactions(userId, legs.map((row) => row.id))
+  if (deleted.length === 0) return { ok: false, status: 404, error: "El movimiento ya no existe" }
+  const movimientos = await Promise.all(deleted.map((row) => movementView(store, userId, row, names)))
+  const saldos: NonNullable<DeleteTransactionResult["saldos"]> = []
+  for (const cuentaId of new Set(deleted.map((row) => row.cuenta_id))) {
+    const account = await store.findAccount(userId, cuentaId)
+    if (account) saldos.push({ cuenta_id: account.id, cuenta: account.nombre, saldo: account.saldo, currency: account.currency })
+  }
+  return {
+    ok: true,
+    data: {
+      borrado: true,
+      requiere_confirmacion: false,
+      traspaso: isTransfer,
+      movimientos,
+      saldos,
+      mensaje: deleted.length > 1 ? "Traspaso borrado (las dos partes) y saldos ajustados." : "Movimiento borrado y saldo ajustado.",
+    },
+  }
 }
 
 export function toolResultText<T>(result: ToolResult<T>): { isError: boolean; text: string } {

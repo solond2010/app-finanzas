@@ -250,6 +250,54 @@ export const supabaseMcpStore: McpImportStore = {
     }
   },
 
+  async getTransaction(userId, id) {
+    const { data, error } = await supabaseServer
+      .from("transactions")
+      .select("id, cuenta_id, monto, fecha, tipo, categoria, descripcion, created_at, tags")
+      .eq("user_id", userId)
+      .eq("id", id)
+      .maybeSingle()
+    if (error) throw new Error(error.message)
+    return data ? asTransaction(data as never) : null
+  },
+
+  async listTransactionsByTag(userId, tag) {
+    const { data, error } = await supabaseServer
+      .from("transactions")
+      .select("id, cuenta_id, monto, fecha, tipo, categoria, descripcion, created_at, tags")
+      .eq("user_id", userId)
+      .filter("tags", "cs", JSON.stringify([tag]))
+      .limit(10)
+    if (error) throw new Error(error.message)
+    return (data ?? []).map((row) => asTransaction(row as never)).filter((row) => row.tags?.includes(tag))
+  },
+
+  async deleteTransactions(userId, ids) {
+    if (ids.length === 0) return []
+    // Siempre acotado por user_id; el borrado devuelve las filas realmente borradas, así un doble envío no mueve el saldo dos veces.
+    const { data, error } = await supabaseServer
+      .from("transactions")
+      .delete()
+      .eq("user_id", userId)
+      .in("id", ids)
+      .select("*")
+    if (error) throw new Error(error.message)
+    const removed = (data ?? []) as Array<Record<string, unknown> & { cuenta_id: string; monto: number | string; tipo: string }>
+    const applied: Array<{ accountId: string; delta: number }> = []
+    try {
+      for (const row of removed) {
+        const delta = -signedAmount(row.tipo === "ingreso" ? "ingreso" : "gasto", Number(row.monto))
+        await applySaldoDelta(supabaseServer, userId, row.cuenta_id, delta)
+        applied.push({ accountId: row.cuenta_id, delta })
+      }
+    } catch (failure) {
+      for (const item of applied) await applySaldoDelta(supabaseServer, userId, item.accountId, -item.delta).catch(() => undefined)
+      if (removed.length > 0) await supabaseServer.from("transactions").insert(removed)
+      throw new Error(failure instanceof Error ? failure.message : "No se pudo actualizar el saldo")
+    }
+    return removed.map((row) => asTransaction(row as never))
+  },
+
   async listRecentTransactions(userId, limit) {
     const { data, error } = await supabaseServer
       .from("transactions")

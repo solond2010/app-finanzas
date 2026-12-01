@@ -4,6 +4,7 @@ import { z } from "zod"
 import {
   addTransactionTool,
   addTransferTool,
+  deleteTransactionTool,
   listAccountsTool,
   listCategoriesTool,
   listRecentTransactionsTool,
@@ -99,6 +100,19 @@ export function createGarraMcpHandler(store: McpStore, resolveUser: McpUserResol
           }),
         },
         async (args, ctx) => jsonResult(toolResultText(await addTransferTool(store, userIdFrom(ctx), args))),
+      )
+
+      server.registerTool(
+        "delete_transaction",
+        {
+          title: "Borrar un movimiento",
+          description: "Borra un movimiento del usuario por su id (el id sale de list_recent_transactions). Funciona en dos pasos: sin confirmar=true NO borra nada y solo devuelve el movimiento (fecha, importe, cuenta, nota) para enseñárselo al usuario; solo cuando el usuario confirme explícitamente, vuelve a llamar con confirmar=true. Si es parte de un traspaso, borra las dos partes. Devuelve el importe al saldo de la cuenta. No se puede deshacer.",
+          inputSchema: z.object({
+            id: z.string().min(1).max(100).describe("Id del movimiento (de list_recent_transactions)"),
+            confirmar: z.boolean().optional().describe("Debe ser true solo si el usuario ha confirmado explícitamente el borrado; si falta o es false, solo se enseña el movimiento"),
+          }),
+        },
+        async (args, ctx) => jsonResult(toolResultText(await deleteTransactionTool(store, userIdFrom(ctx), args))),
       )
 
       server.registerTool(

@@ -11,6 +11,7 @@ import {
 } from "@/lib/mcp/import-transactions"
 import {
   addTransactionTool,
+  applyDeleteInStore,
   applyTransferInStore,
   listAccountsTool,
   signedAmount,
@@ -61,6 +62,9 @@ function memoryImportStore(init?: {
       return categories.find((item) => item.id === idOrName || item.name.toLocaleLowerCase("es") === needle) ?? null
     },
     async getPlan() { return { ...plan, accountCount: accounts.length } },
+    async getTransaction(_userId, id) { return transactions.find((row) => row.id === id) ?? null },
+    async listTransactionsByTag(_userId, tag) { return transactions.filter((row) => row.tags?.includes(tag)) },
+    async deleteTransactions(_userId, ids) { return applyDeleteInStore(accounts, transactions, ids) },
     async insertTransfer(_userId, input) {
       return applyTransferInStore(accounts, transactions, input, {
         outgoingId: `tx-${transactions.length + 1}`,

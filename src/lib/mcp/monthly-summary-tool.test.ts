@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { getMonthlySummaryTool, parseMonthKey } from "@/lib/mcp/monthly-summary-tool"
-import { addTransactionTool, applyTransferInStore, listAccountsTool, listCategoriesTool, listRecentTransactionsTool, signedAmount, type McpAccount, type McpCashFlowTx, type McpCategory, type McpPlanContext, type McpStore, type McpTransaction } from "@/lib/mcp/tools"
+import { addTransactionTool, applyDeleteInStore, applyTransferInStore, listAccountsTool, listCategoriesTool, listRecentTransactionsTool, signedAmount, type McpAccount, type McpCashFlowTx, type McpCategory, type McpPlanContext, type McpStore, type McpTransaction } from "@/lib/mcp/tools"
 
 const account: McpAccount = { id: "acc-1", nombre: "Efectivo", saldo: 100, currency: "EUR" }
 const comida: McpCategory = { id: "cat-1", name: "Comida", kind: "gasto" }
@@ -31,6 +31,9 @@ function memoryStore(init?: { accounts?: McpAccount[]; categories?: McpCategory[
       return categories.find((item) => item.id === idOrName || item.name.toLocaleLowerCase("es") === needle) ?? null
     },
     async getPlan() { return { ...plan, accountCount: accounts.length } },
+    async getTransaction(_userId, id) { return transactions.find((row) => row.id === id) ?? null },
+    async listTransactionsByTag(_userId, tag) { return transactions.filter((row) => row.tags?.includes(tag)) },
+    async deleteTransactions(_userId, ids) { return applyDeleteInStore(accounts, transactions, ids) },
     async insertTransfer(_userId, input) {
       store.inserted += 2
       return applyTransferInStore(accounts, transactions, input, {

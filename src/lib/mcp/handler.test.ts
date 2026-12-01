@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { createGarraMcpHandler } from "@/lib/mcp/handler"
 import { generateMcpToken, hashMcpToken } from "@/lib/mcp/token"
-import { applyTransferInStore, signedAmount, type McpAccount, type McpCategory, type McpStore, type McpTransaction } from "@/lib/mcp/tools"
+import { applyDeleteInStore, applyTransferInStore, signedAmount, type McpAccount, type McpCategory, type McpStore, type McpTransaction } from "@/lib/mcp/tools"
 
 const TEST_USER = "00000000-0000-4000-8000-000000000001"
 const FOREIGN_USER = "00000000-0000-4000-8000-000000000002"
@@ -34,6 +34,9 @@ function testStore(): McpStore & { accounts: McpAccount[]; transactions: McpTran
     async getPlan() {
       return { plan: "free", paymentsEnabled: true, source: null, accountCount: accounts.length, goalCount: 0 }
     },
+    async getTransaction(_userId, id) { return transactions.find((row) => row.id === id) ?? null },
+    async listTransactionsByTag(_userId, tag) { return transactions.filter((row) => row.tags?.includes(tag)) },
+    async deleteTransactions(_userId, ids) { return applyDeleteInStore(accounts, transactions, ids) },
     async insertTransfer(_userId, input) {
       return applyTransferInStore(accounts, transactions, input, {
         outgoingId: crypto.randomUUID(),
@@ -175,7 +178,7 @@ describe("endpoint MCP local (usuario de prueba, sin datos reales)", () => {
     expect(store.accounts[0].saldo).toBe(73.5)
   })
 
-  it("lista las 8 herramientas, incluidas add_transfer, get_monthly_summary y las de importación, y se anuncia como Garra", async () => {
+  it("lista las 9 herramientas, incluidas add_transfer, delete_transaction, get_monthly_summary y las de importación, y se anuncia como Garra", async () => {
     const init = await call(live, {
       jsonrpc: "2.0",
       id: 10,
@@ -191,10 +194,10 @@ describe("endpoint MCP local (usuario de prueba, sin datos reales)", () => {
     expect(listed.status).toBe(200)
     const body = await parseMcpResponse(listed)
     const names = JSON.stringify(body)
-    for (const tool of ["list_accounts", "list_categories", "list_recent_transactions", "add_transaction", "add_transfer", "get_monthly_summary", "preview_import_transactions", "import_transactions"]) {
+    for (const tool of ["list_accounts", "list_categories", "list_recent_transactions", "add_transaction", "add_transfer", "delete_transaction", "get_monthly_summary", "preview_import_transactions", "import_transactions"]) {
       expect(names).toContain(tool)
     }
-    const matches = names.match(/"name":"(list_accounts|list_categories|list_recent_transactions|add_transaction|add_transfer|get_monthly_summary|preview_import_transactions|import_transactions)"/g) ?? []
-    expect(new Set(matches).size).toBe(8)
+    const matches = names.match(/"name":"(list_accounts|list_categories|list_recent_transactions|add_transaction|add_transfer|delete_transaction|get_monthly_summary|preview_import_transactions|import_transactions)"/g) ?? []
+    expect(new Set(matches).size).toBe(9)
   })
 })

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest"
 import {
   addTransactionTool,
   addTransferTool,
+  applyDeleteInStore,
   applyTransferInStore,
+  deleteTransactionTool,
   canCreateAccountForPlan,
   categoryMatchesTipo,
   ledgerSaldo,
@@ -53,6 +55,9 @@ function memoryStore(init?: { accounts?: McpAccount[]; categories?: McpCategory[
       return categories.find((item) => item.id === idOrName || item.name.toLocaleLowerCase("es") === needle) ?? null
     },
     async getPlan() { return { ...plan, accountCount: accounts.length } },
+    async getTransaction(_userId, id) { return transactions.find((row) => row.id === id) ?? null },
+    async listTransactionsByTag(_userId, tag) { return transactions.filter((row) => row.tags?.includes(tag)) },
+    async deleteTransactions(_userId, ids) { return applyDeleteInStore(accounts, transactions, ids) },
     async insertTransfer(_userId, input) {
       return applyTransferInStore(accounts, transactions, input, {
         outgoingId: `tx-${transactions.length + 1}`,
@@ -329,5 +334,106 @@ describe("add_transfer", () => {
     expect(ok.data.destino.monto).toBe(11.5)
     expect(store.accounts.find((item) => item.id === "acc-1")?.saldo).toBe(90)
     expect(store.accounts.find((item) => item.id === "acc-3")?.saldo).toBe(31.5)
+  })
+})
+
+describe("delete_transaction", () => {
+  const ahorro: McpAccount = { id: "acc-2", nombre: "Ahorro", saldo: 40, currency: "EUR" }
+
+  it("en dos pasos: sin confirmar solo enseña el movimiento; con confirmar=true borra y devuelve el saldo", async () => {
+    const store = memoryStore()
+    const added = await addTransactionTool(store, "user-test", { tipo: "gasto", monto: 12.5, cuenta: "Efectivo", categoria: "Comida", fecha: "2026-12-01", nota: "Café" })
+    expect(added.ok).toBe(true)
+    if (!added.ok) return
+    const id = added.data.id
+    expect(store.accounts[0].saldo).toBe(87.5)
+
+    for (const args of [{ id }, { id, confirmar: false }]) {
+      const preview = await deleteTransactionTool(store, "user-test", args)
+      expect(preview.ok).toBe(true)
+      if (!preview.ok) return
+      expect(preview.data.borrado).toBe(false)
+      expect(preview.data.requiere_confirmacion).toBe(true)
+      expect(preview.data.movimientos).toEqual([expect.objectContaining({ id, fecha: "2026-12-01", monto: 12.5, cuenta: "Efectivo", nota: "Café", traspaso: false })])
+      expect(store.transactions).toHaveLength(1)
+      expect(store.accounts[0].saldo).toBe(87.5)
+    }
+
+    const done = await deleteTransactionTool(store, "user-test", { id, confirmar: true })
+    expect(done.ok).toBe(true)
+    if (!done.ok) return
+    expect(done.data.borrado).toBe(true)
+    expect(done.data.saldos?.[0]).toEqual(expect.objectContaining({ cuenta: "Efectivo", saldo: 100 }))
+    expect(store.transactions).toHaveLength(0)
+    expect(store.accounts[0].saldo).toBe(100)
+
+    const again = await deleteTransactionTool(store, "user-test", { id, confirmar: true })
+    expect(again).toEqual({ ok: false, status: 404, error: "El movimiento no existe" })
+    expect(store.accounts[0].saldo).toBe(100)
+  })
+
+  it("solo borra movimientos del usuario autenticado", async () => {
+    const store = memoryStore()
+    const added = await addTransactionTool(store, "dueno", { tipo: "gasto", monto: 5, cuenta: "Efectivo", categoria: "Comida", fecha: "2026-12-01" })
+    expect(added.ok).toBe(true)
+    if (!added.ok) return
+    const scoped: McpStore = {
+      ...store,
+      getTransaction: async (userId, id) => (userId === "dueno" ? store.getTransaction(userId, id) : null),
+    }
+    const intruso = await deleteTransactionTool(scoped, "intruso", { id: added.data.id, confirmar: true })
+    expect(intruso).toEqual({ ok: false, status: 404, error: "El movimiento no existe" })
+    expect(store.transactions).toHaveLength(1)
+    expect(store.accounts[0].saldo).toBe(95)
+    const propio = await deleteTransactionTool(scoped, "dueno", { id: added.data.id, confirmar: true })
+    expect(propio.ok).toBe(true)
+    expect(store.accounts[0].saldo).toBe(100)
+  })
+
+  it("si es un traspaso, enseña y borra las dos partes y deja bien los dos saldos", async () => {
+    const store = memoryStore({ accounts: [account, ahorro] })
+    const moved = await addTransferTool(store, "user-test", { cuenta_origen: "Efectivo", cuenta_destino: "Ahorro", monto: 30, fecha: "2026-12-01" })
+    expect(moved.ok).toBe(true)
+    if (!moved.ok) return
+    const [outId, inId] = moved.data.transacciones.map((row) => row.id)
+    expect(store.accounts.map((item) => item.saldo)).toEqual([70, 70])
+
+    const preview = await deleteTransactionTool(store, "user-test", { id: inId })
+    expect(preview.ok).toBe(true)
+    if (!preview.ok) return
+    expect(preview.data.traspaso).toBe(true)
+    expect(preview.data.movimientos.map((row) => row.id).sort()).toEqual([outId, inId].sort())
+    expect(store.transactions).toHaveLength(2)
+    expect(store.accounts.map((item) => item.saldo)).toEqual([70, 70])
+
+    const done = await deleteTransactionTool(store, "user-test", { id: outId, confirmar: true })
+    expect(done.ok).toBe(true)
+    if (!done.ok) return
+    expect(done.data.movimientos).toHaveLength(2)
+    expect(done.data.saldos?.map((row) => row.saldo).sort((a, b) => a - b)).toEqual([40, 100])
+    expect(store.transactions).toHaveLength(0)
+    expect(store.accounts.map((item) => item.saldo)).toEqual([100, 40])
+  })
+
+  it("rechaza sin borrar: id vacío, confirmar mal formado, saldo inicial/ajuste y traspaso antiguo sin pareja", async () => {
+    const base = { cuenta_id: "acc-1", monto: 10, fecha: "2026-12-01", tipo: "ingreso" as const, categoria: "Saldo inicial", descripcion: "", created_at: "2026-12-01T00:00:00.000Z" }
+    const store = memoryStore({
+      transactions: [
+        { ...base, id: "init_acc-1" },
+        { ...base, id: "adj_1", categoria: "Ajuste de saldo" },
+        { ...base, id: "old-tr", tipo: "gasto", categoria: "Transferencia", tags: ["traspaso"] },
+      ],
+    })
+    expect(await deleteTransactionTool(store, "user-test", {})).toEqual({ ok: false, status: 400, error: "id es obligatorio" })
+    expect(await deleteTransactionTool(store, "user-test", { id: "init_acc-1", confirmar: "si" })).toEqual({ ok: false, status: 400, error: "confirmar debe ser true o false" })
+    const init = await deleteTransactionTool(store, "user-test", { id: "init_acc-1", confirmar: true })
+    const adj = await deleteTransactionTool(store, "user-test", { id: "adj_1", confirmar: true })
+    const old = await deleteTransactionTool(store, "user-test", { id: "old-tr", confirmar: true })
+    expect(init.ok).toBe(false)
+    expect(adj.ok).toBe(false)
+    expect(old.ok).toBe(false)
+    if (!old.ok) expect(old.status).toBe(409)
+    expect(store.transactions).toHaveLength(3)
+    expect(store.accounts[0].saldo).toBe(100)
   })
 })
