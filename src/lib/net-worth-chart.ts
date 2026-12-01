@@ -1,9 +1,11 @@
 // Utilidades puras del gráfico «Evolución del patrimonio» (sin React).
 //  - Curva monótona (Fritsch–Carlson): suave, pero nunca se pasa de los
 //    puntos reales (no inventa picos ni valles entre dos meses).
-//  - Cierres de mes: en rangos largos se pinta un punto por mes (el último
-//    valor de cada mes) en vez de picos diarios intercalados, que eran los
-//    que dibujaban el zigzag «a pinchos».
+//  - Cierres de mes: en rangos largos la línea se agrupa por mes, pero
+//    conserva el máximo y el mínimo diarios de cada mes (y el inicio del
+//    periodo) para que el pico marcado coincida con el de 7D/30D.
+//  - Máx / mín / pico: siempre sobre el histórico diario, no sobre los
+//    cierres agrupados.
 //  - Etiquetas del eje: una por mes («jun», «jul»…) o por día en 7D/30D.
 
 export type SeriesPoint = { date: string; value: number; label: string }
@@ -56,19 +58,71 @@ export function monthlyCloses(points: SeriesPoint[]): SeriesPoint[] {
 }
 
 /**
- * Serie que se pinta. Rangos de más de 45 días: un punto por mes. Rangos
- * cortos (7D/30D): todos los puntos diarios.
+ * Agrupa por mes conservando cierre, máximo y mínimo diarios (y el primer
+ * punto del periodo). Así la línea agrupada no pierde el pico de un día
+ * intermedio (p. ej. el 6 nov en un rango 12M).
  */
-export function chartSeries(points: SeriesPoint[], todayKey: string): { points: SeriesPoint[]; monthly: boolean } {
+export function monthlyClosesWithExtrema(points: SeriesPoint[]): SeriesPoint[] {
+  if (points.length === 0) return []
+  const groups = new Map<string, SeriesPoint[]>()
+  for (const p of points) {
+    const key = p.date.slice(0, 7)
+    const list = groups.get(key)
+    if (list) list.push(p)
+    else groups.set(key, [p])
+  }
+  const out: SeriesPoint[] = []
+  const seen = new Set<string>()
+  let firstMonth = true
+  for (const month of [...groups.keys()].sort()) {
+    const pts = groups.get(month)!
+    let min = pts[0]
+    let max = pts[0]
+    for (const p of pts) {
+      if (p.value < min.value) min = p
+      if (p.value > max.value) max = p
+    }
+    const close = pts[pts.length - 1]
+    const keep = firstMonth ? [pts[0], min, max, close] : [min, max, close]
+    firstMonth = false
+    keep.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+    for (const p of keep) {
+      if (seen.has(p.date)) continue
+      seen.add(p.date)
+      out.push(p)
+    }
+  }
+  return out
+}
+
+export type ChartSeriesResult = {
+  points: SeriesPoint[]
+  monthly: boolean
+  /** Inicio, mín, máx y fin calculados sobre la serie de origen (diaria). */
+  stats: SeriesRangeStats | null
+  /** Cierres mensuales para las barras de cambio; en rangos cortos = points. */
+  closes: SeriesPoint[]
+}
+
+function withSeries(points: SeriesPoint[], monthly: boolean, source = points, closes = points): ChartSeriesResult {
+  return { points, monthly, stats: seriesRangeStats(source), closes }
+}
+
+/**
+ * Serie que se pinta. Rangos de más de 45 días: un punto por mes, más el
+ * máximo y el mínimo diarios del mes. Rangos cortos (7D/30D): todos los
+ * puntos diarios. Las estadísticas salen siempre del histórico diario.
+ */
+export function chartSeries(points: SeriesPoint[], todayKey: string): ChartSeriesResult {
   const normalized = points.map((p) => ({ ...p, date: normalizeDateKey(p.date, todayKey) }))
-  if (!hasTimeScale(dedupeSameDay(normalized))) return { points: normalized, monthly: false }
-  // Antes del primer dato real el patrimonio sale a 0: no se dibuja ese tramo.
   const deduped = dedupeSameDay(normalized)
+  if (!hasTimeScale(deduped)) return withSeries(normalized, false)
+  // Antes del primer dato real el patrimonio sale a 0: no se dibuja ese tramo.
   const firstReal = deduped.findIndex((p) => Math.abs(p.value) >= 0.5)
   const clean = firstReal > 0 ? deduped.slice(firstReal) : deduped
-  if (clean.length < 2) return { points: deduped.slice(-2), monthly: false }
-  if (spanDays(clean) <= 45) return { points: clean, monthly: false }
-  return { points: monthlyCloses(clean), monthly: true }
+  if (clean.length < 2) return withSeries(deduped.slice(-2), false)
+  if (spanDays(clean) <= 45) return withSeries(clean, false)
+  return withSeries(monthlyClosesWithExtrema(clean), true, clean, monthlyCloses(clean))
 }
 
 /** Inicio, mínimo, máximo y variación de la serie que se pinta (mismo periodo y granularidad). */

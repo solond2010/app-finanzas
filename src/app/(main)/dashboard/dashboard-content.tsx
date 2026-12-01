@@ -482,7 +482,7 @@ function DashboardInner() {
     let insertedPeaks = 0
     for (let i = 0; i < baseTrend.length; i++) {
       const monthPoint = baseTrend[i]
-      // Saltar el mes actual (se maneja aparte con currentMonthDailyPeak)
+      // Saltar el mes actual (el gráfico diario de Inicio lo cubre aparte)
       if (monthOffset === 0 && i === baseTrend.length - 1) continue
       
       // Calcular pico diario de este mes
@@ -537,73 +537,51 @@ function DashboardInner() {
     return assetDebtNetAt(localDateKey(d), ownAssets, ownAssetValues, ownDebts, state.transactions, todayKeyForAssets)
   }, [today, ownAssets, ownAssetValues, ownDebts, state.transactions, todayKeyForAssets])
 
-  // En los rangos por mes (6M/12M/24M) el mes en curso solo aporta UN punto a
-  // netWorthTrend: el valor de HOY. Si dentro de ese mismo mes hubo un pico
-  // más alto y ya bajó (p.ej. el día 8 vs hoy día 14), ese pico no aparece —
-  // "el máximo del periodo" acababa siendo simplemente "el valor de hoy",
-  // aunque el pico real (visible en 7D/30D, que sí tienen un punto por día)
-  // fuera mayor. Se reconstruye el mes en curso día a día con cálculo preciso
-  // solo para hallar el pico real, sin tocar el propio gráfico mensual.
-  const currentMonthDailyPeak = useMemo(() => {
-    if (monthOffset !== 0) return null
-    const peak = findObservedNetWorthPeak(state.accounts, state.transactions, today.getDate(), today)
-    return peak ? { label: peak.label, patrimonio: peak.value, date: peak.date } : null
-  }, [monthOffset, today, state.accounts, state.transactions])
-
-  // Serie que se PINTA: en rangos por mes y "Todo", si el pico diario supera
-  // el valor final, se inserta como punto extra antes del último.
+  // Serie que se PINTA. En 6M/12M/24M se usa el histórico diario del rango
+  // (máx/mín/pico coherentes con 30D); chartSeries lo agrupa por mes
+  // conservando los extremos. El último punto coincide con el resumen.
   const chartTrend = useMemo(() => {
     let points = netWorthTrend
-    // Para "months": usar currentMonthDailyPeak (pico del mes actual)
-    // Para "all": calcular el pico global de todo el historial
-    if (activeRange.unit === "all") {
-      // Encontrar el pico global en netWorthTrend (ya incluye picos diarios por mes)
-      const globalPeak = points.reduce((best, d) => (d.patrimonio > best.patrimonio ? d : best), points[0])
-      const last = points[points.length - 1]
-      if (last && globalPeak.patrimonio > last.patrimonio + 0.005) {
-        points = [...points.slice(0, -1), { ...globalPeak, mes: globalPeak.mes.replace(" · pico", "") }, { ...last, mes: "hoy" }]
-      }
+    if (activeRange.unit === "months") {
+      const start = new Date(selectedDate.getFullYear(), selectedDate.getMonth() - activeRange.count + 1, 1)
+      const endDate = monthOffset === 0 ? today : new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0)
+      const days = Math.max(1, Math.round((endDate.getTime() - start.getTime()) / 86400000) + 1)
+      const daily = buildPreciseNetWorthHistory(state.accounts, state.transactions, days, endDate)
+      const hasAssets = ownAssets.length > 0 || ownDebts.length > 0
+      const lastIdx = daily.length - 1
+      points = daily.map((p, i) => ({
+        mes: p.label,
+        patrimonio: p.patrimonio + (hasAssets
+          ? (i === lastIdx && monthOffset === 0
+            ? assetDebt.neto
+            : assetDebtNetAt(p.date, ownAssets, ownAssetValues, ownDebts, state.transactions, todayKeyForAssets))
+          : 0),
+        date: p.date,
+        breakdown: p.breakdown,
+      }))
     }
-    // La reconstrucción diaria puede quedarse corta frente al saldo actual
-    // (p. ej. tras valorar posiciones). El último punto debe coincidir con la
-    // cifra grande del dashboard para que la gráfica no contradiga el resumen.
     if (monthOffset === 0 && points.length > 0) {
       const last = points[points.length - 1]
       const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`
-      const currentPoint = { mes: "hoy", date: todayKey, patrimonio: netWorthDisplay, breakdown: last.breakdown }
-      if (activeRange.unit === "months") {
-        // El último punto mensual representa el cierre estimado del mes, que
-        // puede estar por delante de hoy. Sustituirlo evita fechas fuera de
-        // orden y hace coincidir el final de la curva con el saldo del resumen.
-        const previousPoints = points.slice(0, -1)
-        if (currentMonthDailyPeak && currentMonthDailyPeak.patrimonio > Math.max(0, ...previousPoints.map((point) => point.patrimonio)) + 0.005) {
-          points = [...previousPoints, { ...currentMonthDailyPeak, mes: currentMonthDailyPeak.label.replace(" · pico", "") }, currentPoint]
-        } else {
-          points = [...previousPoints, currentPoint]
-        }
-      } else if (last.date !== todayKey || Math.abs(last.patrimonio - netWorthDisplay) > 0.005) {
-        points = [...points.slice(0, -1), currentPoint]
+      if (last.date !== todayKey || Math.abs(last.patrimonio - netWorthDisplay) > 0.005) {
+        points = [...points.slice(0, -1), { mes: "hoy", date: todayKey, patrimonio: netWorthDisplay, breakdown: last.breakdown }]
+      } else if (last.mes !== "hoy") {
+        points = [...points.slice(0, -1), { ...last, mes: "hoy" }]
       }
     }
-
-    // El máximo guardado es una referencia histórica, no un dato de la serie.
-    // No se debe inyectar en el gráfico: puede proceder de un saldo antiguo
-    // desajustado y falsear el máximo del periodo aunque ya se haya recalculado.
     return points
-  }, [netWorthTrend, activeRange, currentMonthDailyPeak, monthOffset, netWorthDisplay, today])
+  }, [netWorthTrend, activeRange, monthOffset, netWorthDisplay, today, selectedDate, state.accounts, state.transactions, ownAssets, ownAssetValues, ownDebts, todayKeyForAssets, assetDebt.neto])
 
-  // Serie que se pinta: cierres de mes en rangos largos (sin picos
-  // intercalados, que dibujaban zigzag) y puntos diarios en 7D/30D.
+  // Serie pintada: en rangos largos, cierres de mes más máximos y mínimos diarios.
   const netWorthSeries = useMemo(
     () => chartSeries(chartTrend.map((p) => ({ date: p.date, value: p.patrimonio, label: p.mes })), dateKeyOf(today)),
     [chartTrend, today]
   )
-  const netWorthBars = useMemo(() => (netWorthSeries.monthly ? monthlyChangeBars(netWorthSeries.points, today) : []), [netWorthSeries, today])
+  const netWorthBars = useMemo(() => (netWorthSeries.monthly ? monthlyChangeBars(netWorthSeries.closes, today) : []), [netWorthSeries, today])
   const netWorthHasData = !netWorthTrend.every((item) => item.patrimonio === 0)
-  // Inicio / Mín / Máx / pico / variación: la misma serie que se dibuja
-  // (cierres diarios en 7D/30D, cierres mensuales en 6M/12M). Un pico
-  // intradía que el gráfico no pinta no debe aparecer como Máx del periodo.
-  const drawnStats = useMemo(() => seriesRangeStats(netWorthSeries.points), [netWorthSeries])
+  // Inicio / Mín / Máx / pico / variación: sobre el histórico diario del
+  // rango, aunque la línea en 6M/12M vaya agrupada por mes.
+  const drawnStats = useMemo(() => netWorthSeries.stats ?? seriesRangeStats(netWorthSeries.points), [netWorthSeries])
   const rangeStart = drawnStats?.start.value ?? 0
   const rangeDelta = drawnStats?.delta ?? 0
   // Una reconstrucción histórica sin saldo de apertura completo puede dar un

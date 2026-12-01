@@ -3,7 +3,7 @@ import { resolve } from "node:path"
 import { describe, expect, it } from "vitest"
 import { buildPreciseNetWorthHistory, findObservedNetWorthPeak } from "./calculations"
 import type { Account, Transaction } from "./store"
-import { axisTicks, chartSeries, monotonePath, monthlyChangeBars, monthlyCloses, normalizeDateKey, seriesRangeStats } from "./net-worth-chart"
+import { axisTicks, chartSeries, monotonePath, monthlyChangeBars, monthlyCloses, monthlyClosesWithExtrema, normalizeDateKey, seriesRangeStats } from "./net-worth-chart"
 
 
 const p = (date: string, value: number) => ({ date, value, label: date })
@@ -15,10 +15,11 @@ describe("gráfico de patrimonio", () => {
     expect(normalizeDateKey("2026-10-05", "2026-11-01")).toBe("2026-10-05")
   })
 
-  it("en rangos largos pinta un punto por mes (sin picos intercalados)", () => {
+  it("en rangos largos agrupa por mes pero conserva el pico y el valle diarios", () => {
     const series = chartSeries([p("2026-06", 100), p("2026-07-12", 180), p("2026-07", 120), p("2026-08", 140), p("2026-11-01", 150)], "2026-11-01")
     expect(series.monthly).toBe(true)
-    expect(series.points.map((x) => x.value)).toEqual([100, 120, 140, 150])
+    expect(series.points.map((x) => x.value)).toEqual([100, 180, 120, 140, 150])
+    expect(series.closes.map((x) => x.value)).toEqual([100, 120, 140, 150])
   })
 
   it("en 7D/30D conserva los puntos diarios", () => {
@@ -109,23 +110,70 @@ describe("seriesRangeStats", () => {
     expect(stats?.min.value).toBeLessThanOrEqual(stats!.max.value)
   })
 
-  it("en un rango largo el Máx es el de los cierres mensuales pintados", () => {
+  it("en un rango largo el Máx y el Mín salen del histórico diario, no de los cierres de mes", () => {
     const pts = [
       { date: "2026-06-30", value: 100, label: "jun" },
+      { date: "2026-07-05", value: 70, label: "5 jul" },
       { date: "2026-07-12", value: 180, label: "12 jul" },
       { date: "2026-07-31", value: 120, label: "jul" },
       { date: "2026-08-31", value: 140, label: "ago" },
       { date: "2026-11-01", value: 150, label: "hoy" },
     ]
     const series = chartSeries(pts, "2026-11-01")
-    const stats = seriesRangeStats(series.points)
+    const stats = series.stats
     expect(series.monthly).toBe(true)
-    expect(stats?.max.value).toBe(150)
-    expect(stats?.min.value).toBe(100)
+    expect(stats?.max.value).toBe(180)
+    expect(stats?.max.date).toBe("2026-07-12")
+    expect(stats?.min.value).toBe(70)
+    expect(stats?.min.date).toBe("2026-07-05")
     expect(stats?.start.value).toBe(100)
+    expect(stats?.end.value).toBe(150)
     expect(stats?.delta).toBe(50)
-    // El 180 intradía/inter-mes no se pinta (último de julio es 120).
-    expect(series.points.map((p) => p.value)).not.toContain(180)
+    // La línea agrupada conserva el pico y el valle para que la marca coincida.
+    expect(series.points.map((p) => p.value)).toContain(180)
+    expect(series.points.map((p) => p.value)).toContain(70)
+    // Las barras de cambio siguen usando solo el cierre de cada mes.
+    expect(series.closes.map((p) => p.value)).toEqual([100, 120, 140, 150])
+    expect(series.points.length).toBeLessThan(pts.length + 1)
+  })
+
+  it("el pico de noviembre se ve en 12M aunque la línea vaya por meses (caso Inicio)", () => {
+    const pts = []
+    // 12 meses de cierres, con un pico el 6 nov por encima del valor de hoy.
+    const closes: [string, number][] = [
+      ["2026-01-31", 1865.03],
+      ["2026-02-28", 2100],
+      ["2026-03-31", 2400],
+      ["2026-04-30", 2800],
+      ["2026-05-31", 3200],
+      ["2026-06-30", 3500],
+      ["2026-07-31", 4000],
+      ["2026-08-31", 4500],
+      ["2026-09-30", 5000],
+      ["2026-10-31", 5347.95],
+    ]
+    for (const [date, value] of closes) pts.push(p(date, value))
+    pts.push(p("2026-11-06", 6293.95))
+    pts.push(p("2026-11-30", 5800))
+    pts.push(p("2026-12-01", 5965.84))
+    const series = chartSeries(pts, "2026-12-01")
+    expect(series.monthly).toBe(true)
+    expect(series.stats?.max.value).toBeCloseTo(6293.95, 2)
+    expect(series.stats?.max.date).toBe("2026-11-06")
+    expect(series.stats?.min.value).toBeCloseTo(1865.03, 2)
+    expect(series.stats?.end.value).toBeCloseTo(5965.84, 2)
+    expect(series.stats?.delta).toBeCloseTo(5965.84 - 1865.03, 2)
+    expect(series.points.some((point) => point.date === "2026-11-06" && Math.abs(point.value - 6293.95) < 0.005)).toBe(true)
+  })
+
+  it("monthlyClosesWithExtrema no duplica un día que es a la vez máximo y cierre", () => {
+    const out = monthlyClosesWithExtrema([
+      p("2026-10-01", 100),
+      p("2026-10-15", 80),
+      p("2026-10-31", 120),
+    ])
+    expect(out.map((x) => x.date)).toEqual(["2026-10-01", "2026-10-15", "2026-10-31"])
+    expect(out.map((x) => x.value)).toEqual([100, 80, 120])
   })
 })
 
