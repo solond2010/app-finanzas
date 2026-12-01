@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { createGarraMcpHandler } from "@/lib/mcp/handler"
 import { generateMcpToken, hashMcpToken } from "@/lib/mcp/token"
-import { signedAmount, type McpAccount, type McpCategory, type McpStore, type McpTransaction } from "@/lib/mcp/tools"
+import { applyTransferInStore, signedAmount, type McpAccount, type McpCategory, type McpStore, type McpTransaction } from "@/lib/mcp/tools"
 
 const TEST_USER = "00000000-0000-4000-8000-000000000001"
 const FOREIGN_USER = "00000000-0000-4000-8000-000000000002"
@@ -11,6 +11,7 @@ type TokenRow = { hash: string; userId: string; revoked: boolean }
 function testStore(): McpStore & { accounts: McpAccount[]; transactions: McpTransaction[] } {
   const accounts: McpAccount[] = [
     { id: "acc-1", nombre: "Efectivo", saldo: 80, currency: "EUR" },
+    { id: "acc-2", nombre: "Ahorro", saldo: 20, currency: "EUR" },
   ]
   const categories: McpCategory[] = [
     { id: "cat-1", name: "Comida", kind: "gasto" },
@@ -32,6 +33,14 @@ function testStore(): McpStore & { accounts: McpAccount[]; transactions: McpTran
     },
     async getPlan() {
       return { plan: "free", paymentsEnabled: true, source: null, accountCount: accounts.length, goalCount: 0 }
+    },
+    async insertTransfer(_userId, input) {
+      return applyTransferInStore(accounts, transactions, input, {
+        outgoingId: crypto.randomUUID(),
+        incomingId: crypto.randomUUID(),
+        pairId: crypto.randomUUID(),
+        createdAt: new Date().toISOString(),
+      })
     },
     async insertTransaction(_userId, input) {
       const created: McpTransaction = {
@@ -166,7 +175,7 @@ describe("endpoint MCP local (usuario de prueba, sin datos reales)", () => {
     expect(store.accounts[0].saldo).toBe(73.5)
   })
 
-  it("lista las 7 herramientas, incluidas get_monthly_summary y las de importación, y se anuncia como Garra", async () => {
+  it("lista las 8 herramientas, incluidas add_transfer, get_monthly_summary y las de importación, y se anuncia como Garra", async () => {
     const init = await call(live, {
       jsonrpc: "2.0",
       id: 10,
@@ -182,10 +191,10 @@ describe("endpoint MCP local (usuario de prueba, sin datos reales)", () => {
     expect(listed.status).toBe(200)
     const body = await parseMcpResponse(listed)
     const names = JSON.stringify(body)
-    for (const tool of ["list_accounts", "list_categories", "list_recent_transactions", "add_transaction", "get_monthly_summary", "preview_import_transactions", "import_transactions"]) {
+    for (const tool of ["list_accounts", "list_categories", "list_recent_transactions", "add_transaction", "add_transfer", "get_monthly_summary", "preview_import_transactions", "import_transactions"]) {
       expect(names).toContain(tool)
     }
-    const matches = names.match(/"name":"(list_accounts|list_categories|list_recent_transactions|add_transaction|get_monthly_summary|preview_import_transactions|import_transactions)"/g) ?? []
-    expect(new Set(matches).size).toBe(7)
+    const matches = names.match(/"name":"(list_accounts|list_categories|list_recent_transactions|add_transaction|add_transfer|get_monthly_summary|preview_import_transactions|import_transactions)"/g) ?? []
+    expect(new Set(matches).size).toBe(8)
   })
 })

@@ -3,7 +3,8 @@ import "server-only"
 import { supabaseServer } from "@/lib/supabase-server"
 import { getUserPlan, getUserPlanRow, paymentsEnabled } from "@/lib/server/billing"
 import { applySaldoDelta } from "@/lib/server/saldo-delta"
-import { MCP_TAG, signedAmount, type AddTransactionInput, type McpAccount, type McpCashFlowTx, type McpCategory, type McpPlanContext, type McpTransaction } from "@/lib/mcp/tools"
+import { MCP_TAG, signedAmount, type AddTransactionInput, type AddTransferInput, type McpAccount, type McpCashFlowTx, type McpCategory, type McpPlanContext, type McpTransaction } from "@/lib/mcp/tools"
+import { buildTransferPair } from "@/lib/transfer-pair"
 import type { ImportCommitResult, ImportPreviewPayload, McpImportStore } from "@/lib/mcp/import-transactions"
 
 function asAccount(row: { id: string; nombre: string; saldo: number | string; currency: string | null }): McpAccount {
@@ -12,6 +13,10 @@ function asAccount(row: { id: string; nombre: string; saldo: number | string; cu
 
 function asCategory(row: { id: string; name: string; kind: string | null }): McpCategory {
   return { id: row.id, name: row.name, kind: row.kind }
+}
+
+function asTags(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []
 }
 
 function asTransaction(row: {
@@ -23,7 +28,9 @@ function asTransaction(row: {
   categoria: string
   descripcion: string | null
   created_at: string | null
+  tags?: unknown
 }): McpTransaction {
+  const tags = asTags(row.tags)
   return {
     id: row.id,
     cuenta_id: row.cuenta_id,
@@ -33,6 +40,8 @@ function asTransaction(row: {
     categoria: row.categoria,
     descripcion: row.descripcion ?? "",
     created_at: row.created_at ?? "",
+    tags,
+    traspaso: tags.includes("traspaso"),
   }
 }
 
@@ -153,13 +162,98 @@ export const supabaseMcpStore: McpImportStore = {
       categoria: input.category.name,
       descripcion: input.descripcion,
       created_at: createdAt,
+      tags: [MCP_TAG],
+      traspaso: false,
+    }
+  },
+
+  async insertTransfer(userId, input: AddTransferInput) {
+    const outgoingId = crypto.randomUUID()
+    const incomingId = crypto.randomUUID()
+    const pairId = crypto.randomUUID()
+    const createdAt = new Date().toISOString()
+    const pair = buildTransferPair({
+      sourceId: input.origen.id,
+      destinationId: input.destino.id,
+      sourceAmount: input.monto,
+      destinationAmount: input.montoDestino,
+      fecha: input.fecha,
+      note: input.descripcion,
+      sourceName: input.origen.nombre,
+      destinationName: input.destino.nombre,
+      outgoingId,
+      incomingId,
+      pairId,
+      extraTags: [MCP_TAG],
+      createdAt,
+      userId,
+    })
+
+    const { error: insertError } = await supabaseServer.from("transactions").insert([
+      pair.outgoing,
+      pair.incoming,
+    ])
+    if (insertError) throw new Error(insertError.message)
+
+    let originDeltaApplied = false
+    try {
+      await applySaldoDelta(supabaseServer, userId, input.origen.id, -input.monto)
+      originDeltaApplied = true
+      await applySaldoDelta(supabaseServer, userId, input.destino.id, input.montoDestino)
+    } catch (error) {
+      if (originDeltaApplied) {
+        await applySaldoDelta(supabaseServer, userId, input.origen.id, input.monto).catch(() => undefined)
+      }
+      await supabaseServer.from("transactions").delete().eq("user_id", userId).in("id", [outgoingId, incomingId])
+      throw new Error(error instanceof Error ? error.message : "No se pudo actualizar el saldo")
+    }
+
+    const [origenFresh, destinoFresh] = await Promise.all([
+      supabaseServer.from("accounts").select("id, nombre, saldo, currency").eq("user_id", userId).eq("id", input.origen.id).maybeSingle(),
+      supabaseServer.from("accounts").select("id, nombre, saldo, currency").eq("user_id", userId).eq("id", input.destino.id).maybeSingle(),
+    ])
+    if (origenFresh.error) throw new Error(origenFresh.error.message)
+    if (destinoFresh.error) throw new Error(destinoFresh.error.message)
+    const origenSaldo = origenFresh.data ? Number((origenFresh.data as { saldo: number | string }).saldo) : Math.round((input.origen.saldo - input.monto) * 100) / 100
+    const destinoSaldo = destinoFresh.data ? Number((destinoFresh.data as { saldo: number | string }).saldo) : Math.round((input.destino.saldo + input.montoDestino) * 100) / 100
+
+    const outgoing: McpTransaction = {
+      id: outgoingId,
+      cuenta_id: input.origen.id,
+      monto: input.monto,
+      fecha: input.fecha,
+      tipo: "gasto",
+      categoria: pair.outgoing.categoria,
+      descripcion: pair.descripcion,
+      created_at: createdAt,
+      tags: pair.tags,
+      traspaso: true,
+    }
+    const incoming: McpTransaction = {
+      id: incomingId,
+      cuenta_id: input.destino.id,
+      monto: input.montoDestino,
+      fecha: input.fecha,
+      tipo: "ingreso",
+      categoria: pair.incoming.categoria,
+      descripcion: pair.descripcion,
+      created_at: createdAt,
+      tags: pair.tags,
+      traspaso: true,
+    }
+    return {
+      origen: { id: input.origen.id, nombre: input.origen.nombre, monto: input.monto, currency: input.origen.currency, saldo: origenSaldo },
+      destino: { id: input.destino.id, nombre: input.destino.nombre, monto: input.montoDestino, currency: input.destino.currency, saldo: destinoSaldo },
+      fecha: input.fecha,
+      descripcion: pair.descripcion,
+      transacciones: [outgoing, incoming],
     }
   },
 
   async listRecentTransactions(userId, limit) {
     const { data, error } = await supabaseServer
       .from("transactions")
-      .select("id, cuenta_id, monto, fecha, tipo, categoria, descripcion, created_at")
+      .select("id, cuenta_id, monto, fecha, tipo, categoria, descripcion, created_at, tags")
       .eq("user_id", userId)
       .order("fecha", { ascending: false })
       .order("created_at", { ascending: false })

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import {
   addTransactionTool,
+  addTransferTool,
+  applyTransferInStore,
   canCreateAccountForPlan,
   categoryMatchesTipo,
   ledgerSaldo,
@@ -18,6 +20,8 @@ import {
   type McpStore,
   type McpTransaction,
 } from "@/lib/mcp/tools"
+import { countsTowardCashFlow } from "@/lib/calculations"
+import type { Transaction } from "@/lib/store"
 
 const account: McpAccount = { id: "acc-1", nombre: "Efectivo", saldo: 100, currency: "EUR" }
 const comida: McpCategory = { id: "cat-1", name: "Comida", kind: "gasto" }
@@ -49,6 +53,14 @@ function memoryStore(init?: { accounts?: McpAccount[]; categories?: McpCategory[
       return categories.find((item) => item.id === idOrName || item.name.toLocaleLowerCase("es") === needle) ?? null
     },
     async getPlan() { return { ...plan, accountCount: accounts.length } },
+    async insertTransfer(_userId, input) {
+      return applyTransferInStore(accounts, transactions, input, {
+        outgoingId: `tx-${transactions.length + 1}`,
+        incomingId: `tx-${transactions.length + 2}`,
+        pairId: `pair-${transactions.length + 1}`,
+        createdAt: "2026-12-01T02:00:00.000Z",
+      })
+    },
     async insertTransaction(_userId, input) {
       const created: McpTransaction = {
         id: `tx-${transactions.length + 1}`,
@@ -76,7 +88,7 @@ function memoryStore(init?: { accounts?: McpAccount[]; categories?: McpCategory[
         fecha: row.fecha,
         tipo: row.tipo,
         categoria: row.categoria,
-        tags: [],
+        tags: row.tags ?? [],
       }))
     },
   }
@@ -236,5 +248,86 @@ describe("add_transaction no crea categorías", () => {
     const after = (await store.listCategories("user-test")).map((item) => item.id)
     expect(after).toEqual(before)
     expect(after).toEqual(["cat_comida"])
+  })
+})
+
+describe("add_transfer", () => {
+  const ahorro: McpAccount = { id: "acc-2", nombre: "Ahorro", saldo: 40, currency: "EUR" }
+  const usd: McpAccount = { id: "acc-3", nombre: "Dólares", saldo: 20, currency: "USD" }
+
+  it("mueve el saldo entre dos cuentas propias y no cuenta en el resumen de caja", async () => {
+    const store = memoryStore({ accounts: [account, ahorro] })
+    const result = await addTransferTool(store, "user-test", {
+      cuenta_origen: "Efectivo",
+      cuenta_destino: "Ahorro",
+      monto: "25,50",
+      fecha: "2026-12-01",
+      nota: "Hucha",
+    })
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.data.descripcion).toBe("Hucha · de Efectivo a Ahorro")
+    expect(result.data.origen.monto).toBe(25.5)
+    expect(result.data.destino.monto).toBe(25.5)
+    expect(result.data.origen.saldo).toBe(74.5)
+    expect(result.data.destino.saldo).toBe(65.5)
+    expect(result.data.transacciones).toHaveLength(2)
+    expect(result.data.transacciones.map((item) => item.tipo)).toEqual(["gasto", "ingreso"])
+    expect(result.data.transacciones.every((item) => item.traspaso && item.categoria === "Transferencia")).toBe(true)
+    expect(result.data.transacciones[0].tags?.includes("traspaso")).toBe(true)
+    expect(result.data.transacciones[0].tags?.some((tag) => tag.startsWith("traspaso:"))).toBe(true)
+
+    const listed = await listRecentTransactionsTool(store, "user-test", { limit: 10 })
+    expect(listed.ok).toBe(true)
+    if (!listed.ok) return
+    expect(listed.data).toHaveLength(2)
+    expect(listed.data.every((item) => item.traspaso === true)).toBe(true)
+
+    const asApp = store.transactions.map((row) => ({
+      id: row.id,
+      cuenta_id: row.cuenta_id,
+      monto: row.monto,
+      fecha: row.fecha,
+      tipo: row.tipo,
+      categoria: row.categoria,
+      es_necesidad: false,
+      descripcion: row.descripcion,
+      tags: row.tags ?? [],
+    })) as Transaction[]
+    expect(asApp.every((row) => !countsTowardCashFlow(row, asApp))).toBe(true)
+  })
+
+  it("rechaza cuentas iguales, inexistentes, importe 0 y fecha inválida sin escribir", async () => {
+    const store = memoryStore({ accounts: [account, ahorro] })
+    const same = await addTransferTool(store, "user-test", { cuenta_origen: "Efectivo", cuenta_destino: "efectivo", monto: 10, fecha: "2026-12-01" })
+    const missing = await addTransferTool(store, "user-test", { cuenta_origen: "Efectivo", cuenta_destino: "No existe", monto: 10, fecha: "2026-12-01" })
+    const zero = await addTransferTool(store, "user-test", { cuenta_origen: "Efectivo", cuenta_destino: "Ahorro", monto: 0, fecha: "2026-12-01" })
+    const badDate = await addTransferTool(store, "user-test", { cuenta_origen: "Efectivo", cuenta_destino: "Ahorro", monto: 10, fecha: "01/12/2026" })
+    expect(same).toEqual({ ok: false, status: 400, error: "La cuenta de origen y la de destino deben ser distintas" })
+    expect(missing).toEqual({ ok: false, status: 400, error: "La cuenta de destino no existe" })
+    expect(zero).toEqual({ ok: false, status: 400, error: "monto debe ser un número mayor que 0" })
+    expect(badDate).toEqual({ ok: false, status: 400, error: "fecha debe ser una fecha válida con formato YYYY-MM-DD" })
+    expect(store.transactions).toHaveLength(0)
+    expect(store.accounts.map((item) => item.saldo)).toEqual([100, 40])
+  })
+
+  it("exige monto_destino si las divisas son distintas y lo acepta cuando se indica", async () => {
+    const store = memoryStore({ accounts: [account, usd] })
+    const missing = await addTransferTool(store, "user-test", { cuenta_origen: "Efectivo", cuenta_destino: "Dólares", monto: 10, fecha: "2026-12-01" })
+    expect(missing.ok).toBe(false)
+    if (!missing.ok) expect(missing.error).toMatch(/monto_destino/)
+    expect(store.transactions).toHaveLength(0)
+    const ok = await addTransferTool(store, "user-test", {
+      cuenta_origen: "acc-1",
+      cuenta_destino: "acc-3",
+      monto: 10,
+      monto_destino: 11.5,
+      fecha: "2026-12-01",
+    })
+    expect(ok.ok).toBe(true)
+    if (!ok.ok) return
+    expect(ok.data.destino.monto).toBe(11.5)
+    expect(store.accounts.find((item) => item.id === "acc-1")?.saldo).toBe(90)
+    expect(store.accounts.find((item) => item.id === "acc-3")?.saldo).toBe(31.5)
   })
 })

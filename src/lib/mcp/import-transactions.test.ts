@@ -11,6 +11,7 @@ import {
 } from "@/lib/mcp/import-transactions"
 import {
   addTransactionTool,
+  applyTransferInStore,
   listAccountsTool,
   signedAmount,
   type McpAccount,
@@ -60,6 +61,14 @@ function memoryImportStore(init?: {
       return categories.find((item) => item.id === idOrName || item.name.toLocaleLowerCase("es") === needle) ?? null
     },
     async getPlan() { return { ...plan, accountCount: accounts.length } },
+    async insertTransfer(_userId, input) {
+      return applyTransferInStore(accounts, transactions, input, {
+        outgoingId: `tx-${transactions.length + 1}`,
+        incomingId: `tx-${transactions.length + 2}`,
+        pairId: `pair-${transactions.length + 1}`,
+        createdAt: "2026-11-28T12:00:00.000Z",
+      })
+    },
     async insertTransaction(_userId, input) {
       const created: McpTransaction & { tags?: string[] } = {
         id: `tx-${transactions.length + 1}`,

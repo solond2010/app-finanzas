@@ -3,6 +3,7 @@ import type { AuthInfo } from "@modelcontextprotocol/server"
 import { z } from "zod"
 import {
   addTransactionTool,
+  addTransferTool,
   listAccountsTool,
   listCategoriesTool,
   listRecentTransactionsTool,
@@ -81,6 +82,23 @@ export function createGarraMcpHandler(store: McpStore, resolveUser: McpUserResol
           }),
         },
         async (args, ctx) => jsonResult(toolResultText(await addTransactionTool(store, userIdFrom(ctx), args))),
+      )
+
+      server.registerTool(
+        "add_transfer",
+        {
+          title: "Apuntar un traspaso",
+          description: "Mueve dinero entre dos cuentas propias del usuario. Usa el mismo modelo que la web: un gasto en el origen y un ingreso en el destino, etiquetados como traspaso, para que no cuenten como gasto ni ingreso en el resumen mensual. No crea cuentas.",
+          inputSchema: z.object({
+            cuenta_origen: z.string().min(1).describe("Id o nombre de la cuenta de origen"),
+            cuenta_destino: z.string().min(1).describe("Id o nombre de la cuenta de destino"),
+            monto: z.number().positive().max(MAX_AMOUNT).describe("Importe que sale de la cuenta de origen, mayor que 0"),
+            fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("Fecha YYYY-MM-DD; por defecto hoy en Europe/Madrid"),
+            nota: z.string().max(MAX_NOTE_LENGTH).optional().describe("Nota o descripción opcional"),
+            monto_destino: z.number().positive().max(MAX_AMOUNT).optional().describe("Importe que llega a la cuenta de destino; obligatorio solo si las cuentas tienen distinta divisa"),
+          }),
+        },
+        async (args, ctx) => jsonResult(toolResultText(await addTransferTool(store, userIdFrom(ctx), args))),
       )
 
       server.registerTool(
