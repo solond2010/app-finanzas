@@ -28,6 +28,8 @@ import { CompanyLogo } from "@/components/investments/company-logo"
 import { openFeedbackDialog } from "@/components/feedback/feedback-dialog"
 import { PaywallPreview } from "@/components/billing/paywall-preview"
 import { usePlan } from "@/lib/billing/use-plan"
+import { canHaveAccounts, FREE_MAX_ACCOUNTS } from "@/lib/billing/plans"
+import { AccountDialog } from "@/components/dashboard/account-dialog"
 
 const CARD = "min-w-0 rounded-2xl border border-border/80 bg-card p-4 sm:p-5"
 const CLASS_COLORS: Record<SliceKey, string> = {
@@ -44,7 +46,7 @@ const unitPrice = (n: number, cur: string) => `${n.toLocaleString("es-ES", { max
 /** Cotizaciones de mercado para las posiciones (no para las manuales). */
 export default function InversionesPage() {
   const router = useRouter()
-  const { state, loading } = useFinance()
+  const { state, loading, dispatch } = useFinance()
   const plan = usePlan()
   const locked = plan.enabled && !plan.entitlements.investments
   const { positions, contributions, loaded, update, applyDca, refresh, remove, retrySync } = useInvestments()
@@ -102,6 +104,17 @@ export default function InversionesPage() {
   const year12 = view.months.reduce((s, m) => s + m.amount, 0)
 
   const openNew = (accountId?: string) => setDialog({ open: true, editing: null, accountId })
+  // Alta en un solo sitio: crear la cuenta de inversión y, justo después, su primera posición.
+  const [newAccount, setNewAccount] = useState(false)
+  const atAccountCap = plan.enabled && !canHaveAccounts(plan.plan, true, state.accounts.length + 1)
+  const requestNewAccount = () => {
+    if (atAccountCap) {
+      toast(`El plan gratis permite hasta ${FREE_MAX_ACCOUNTS} cuentas. Pásate a Pro para tener más.`, "error")
+      router.push("/configuracion")
+      return
+    }
+    setNewAccount(true)
+  }
   const [acting, setActing] = useState<{ id: string; orphan: boolean } | null>(null)
   const actingPosition = acting ? positions.find((x) => x.id === acting.id) ?? null : null
   const actingRow = acting ? [...view.accounts.flatMap((a) => a.rows), ...view.orphans].find((r) => r.id === acting.id) ?? null : null
@@ -174,6 +187,19 @@ export default function InversionesPage() {
   )
   const dialogEl = (
     <>
+      <AccountDialog
+        open={newAccount && !atAccountCap}
+        onOpenChange={setNewAccount}
+        defaultTipo="inversion"
+        title="Nueva cuenta de inversión"
+        saldoHint="Lo que vale hoy tu cuenta en total (lo invertido más el efectivo). Luego añades su primera posición."
+        onSave={(a) => {
+          dispatch({ type: "ADD_ACCOUNT", payload: a })
+          setNewAccount(false)
+          toast("Cuenta creada. Ahora añade tu primera posición", "success")
+          setDialog({ open: true, editing: null, accountId: a.id })
+        }}
+      />
       <PositionDialog open={dialog.open} onOpenChange={(open) => setDialog((d) => ({ ...d, open }))} editing={dialog.editing} defaultAccountId={dialog.accountId} unassignedByAccount={unassignedByAccount} />
       <PositionActionsDialog position={actingPosition} row={actingRow} onClose={() => setActing(null)} onEdit={(p) => setDialog({ open: true, editing: acting?.orphan ? { ...p, accountId: undefined } : p })} onSold={addSale} />
     </>
@@ -188,7 +214,7 @@ export default function InversionesPage() {
         {header}
         {betaBanner}
         <PaywallPreview locked={locked} title="Esto es de Garra Pro" description="Inversiones, historial de patrimonio y analíticas. Tus datos siguen ahí.">
-          <EmptyState bordered icon={ChartPieSlice} title="Aún no tienes cuentas de inversión" description="Crea en Cuentas una cuenta de tipo «Inversión» (tu bróker, fondos…) con su saldo. Luego aquí podrás decir en qué acciones, fondos o ETF está ese dinero." action={locked ? undefined : { label: "Ir a Cuentas", onClick: () => router.push("/cuentas#nueva") }} />
+          <EmptyState bordered icon={ChartPieSlice} title="Aún no tienes cuentas de inversión" description="Crea aquí mismo tu cuenta de inversión (tu bróker, fondos…) y, en el mismo paso, añade en qué acciones, fondos o ETF está ese dinero. No hace falta pasar por Cuentas." action={locked ? undefined : { label: "Crear cuenta y primera posición", onClick: requestNewAccount }} />
         </PaywallPreview>
         {!locked && dialogEl}
       </div>

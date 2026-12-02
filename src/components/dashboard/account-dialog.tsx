@@ -25,15 +25,24 @@ export function AccountDialog({
   onOpenChange,
   onSave,
   onDelete,
+  defaultTipo,
+  title,
+  saldoHint,
 }: {
   account?: Account
   open: boolean
   onOpenChange: (open: boolean) => void
   onSave: (a: Account) => void
   onDelete?: (id: string) => void
+  /** Tipo con el que arranca una cuenta nueva (p. ej. «inversion» desde Inversiones). */
+  defaultTipo?: Account["tipo"]
+  /** Título para una cuenta nueva (por defecto «Nueva cuenta»). */
+  title?: string
+  /** Frase de ayuda bajo el saldo. */
+  saldoHint?: string
 }) {
   const [nombre, setNombre] = useState(account?.nombre ?? "")
-  const [tipo, setTipo] = useState<Account["tipo"]>(account?.tipo ?? "efectivo")
+  const [tipo, setTipo] = useState<Account["tipo"]>(account?.tipo ?? defaultTipo ?? "efectivo")
   const [banco, setBanco] = useState(account?.banco ?? "")
   const [saldo, setSaldo] = useState(String(account?.saldo ?? 0))
   const [currency, setCurrency] = useState<Account["currency"]>(account?.currency ?? "EUR")
@@ -65,7 +74,7 @@ export function AccountDialog({
     if (!open) return
     queueMicrotask(() => {
       setNombre(account?.nombre ?? "")
-      setTipo(account?.tipo ?? "efectivo")
+      setTipo(account?.tipo ?? defaultTipo ?? "efectivo")
       setBanco(account?.banco ?? "")
       setSaldo(String(account?.saldo ?? 0))
       setCurrency(account?.currency ?? "EUR")
@@ -79,7 +88,7 @@ export function AccountDialog({
       setColor(account ? accountColor(account) : COLORS[0])
       setLogoUrl(account?.logoUrl ?? "")
     })
-  }, [account, open])
+  }, [account, open, defaultTipo])
 
   const handleLogoFile = async (file: File) => {
     setUploading(true)
@@ -173,7 +182,7 @@ export function AccountDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{account ? "Editar cuenta" : "Nueva cuenta"}</DialogTitle>
+          <DialogTitle>{account ? "Editar cuenta" : (title ?? "Nueva cuenta")}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -257,6 +266,7 @@ export function AccountDialog({
             <div className="space-y-1.5">
               <label className="text-xs text-muted-foreground">Saldo ({currencySymbol(currency)})</label>
               <Input type="number" value={saldo} onChange={(e) => setSaldo(e.target.value)} />
+              {saldoHint && !account && <p className="text-[11px] leading-4 text-muted-foreground">{saldoHint}</p>}
             </div>
             <div className="space-y-1.5">
               <label className="text-xs text-muted-foreground">Divisa</label>
