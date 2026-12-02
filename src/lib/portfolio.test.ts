@@ -233,3 +233,10 @@ describe("comisión en compra y venta", () => {
     })
   })
 })
+describe("computeInvestments: texto del efectivo libre", () => {
+  it("el tramo del reparto se llama «Efectivo disponible» (no «Sin asignar»)", () => {
+    const v = computeInvestments([acc({ id: "a1", saldo: 1000 })], [pos({ id: "p1", symbol: "A", accountId: "a1" })], { A: { price: 30, currency: "EUR" } }, [])
+    const slice = v.allocation.find((s) => s.key === "sin_asignar")
+    expect(slice?.label).toBe("Efectivo disponible")
+  })
+})
