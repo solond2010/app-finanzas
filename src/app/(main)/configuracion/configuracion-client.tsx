@@ -298,7 +298,7 @@ export default function ConfiguracionPage({ adminSettings = null }: { adminSetti
             ? <DemoLockedCard title="Atajo de iPhone" text="Con tu cuenta puedes apuntar un gasto desde el iPhone en dos toques, sin abrir la app." />
             : <AccountSettings part="atajos" />}
           {demo
-            ? <DemoLockedCard title="Conectar con ChatGPT/Claude" text="Con tu cuenta podrás apuntar gastos e ingresos desde un chat, y se verán en tu cuenta." />
+            ? <DemoLockedCard title="Conectar con ChatGPT, Claude o Grok Bot" text="Con tu cuenta podrás apuntar gastos e ingresos desde un chat, y se verán en tu cuenta." />
             : <McpConnectCard />}
         </div>
         <div className="flex min-w-0 flex-col gap-6">

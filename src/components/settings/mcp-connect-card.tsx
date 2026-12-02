@@ -59,7 +59,7 @@ export function McpConnectCardView({
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-base font-semibold">
           <KeyRound className="h-4 w-4" />
-          Conectar con ChatGPT/Claude
+          Conectar con ChatGPT, Claude o Grok Bot
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -95,7 +95,7 @@ export function McpConnectCardView({
         </div>
 
         <div className="rounded-2xl border border-border/70 bg-background/35 p-3 sm:p-4">
-          <p className="text-sm font-medium">ChatGPT y Claude.ai</p>
+          <p className="text-sm font-medium">ChatGPT, Claude.ai y Grok Bot</p>
           {connectorsPublic ? (
             <ol className="mt-2 space-y-3">
               {MCP_OAUTH_CONNECTOR_STEPS.map((step) => (
@@ -274,7 +274,7 @@ export function McpConnectCard() {
   }
 
   async function revokeGrant(id: string) {
-    if (!window.confirm("¿Revocar esta conexión? ChatGPT o Claude dejarán de poder apuntar movimientos hasta que vuelvas a autorizarlos.")) return
+    if (!window.confirm("¿Revocar esta conexión? ChatGPT, Claude o Grok Bot dejarán de poder apuntar movimientos hasta que vuelvas a autorizarlos.")) return
     const res = await fetch("/api/mcp/grants", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) })
     if (!res.ok) { toast("No se pudo revocar la conexión", "error"); return }
     toast("Conexión revocada", "success")

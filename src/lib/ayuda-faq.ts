@@ -29,7 +29,7 @@ export const AYUDA_SECTIONS: AyudaSection[] = [
 - Descargar una copia de tus datos desde Configuración (función de Pro).
 - Crear metas de ahorro, con lo que llevas, lo que te falta y una barra de progreso.
 - Ocultar las cifras con un toque.
-- Conectar Garra con un chat como ChatGPT o Claude para consultar cuentas y apuntar gastos (función de Pro; si ya lo usabas en Gratis, lo conservas).`,
+- Conectar Garra con un chat como ChatGPT, Claude o Grok Bot para consultar cuentas y apuntar gastos (función de Pro; si ya lo usabas en Gratis, lo conservas).`,
       },
       {
         q: "¿Cómo se empieza?",
@@ -50,7 +50,7 @@ export const AYUDA_SECTIONS: AyudaSection[] = [
         a: `No. Los resúmenes, puntuaciones, objetivos y gráficos son orientativos. Garra no ofrece asesoramiento financiero, fiscal ni de inversión. Las decisiones sobre tu dinero son tuyas.`,
       },
       {
-        q: "¿Puedo conectar Garra con ChatGPT o Claude?",
+        q: "¿Puedo conectar Garra con ChatGPT, Claude o Grok Bot?",
         a: `Sí, en Pro (también durante el mes de prueba). Tú autorizas la conexión y puedes quitarla cuando quieras desde Configuración. Si ya la usabas en Gratis, la conservas. Cómo se conecta está explicado en [migarra.app/mcp](https://www.migarra.app/mcp). Si te atascas, escríbenos a [contacto@migarra.app](mailto:contacto@migarra.app).`,
       },
       {
@@ -109,11 +109,11 @@ El detalle de cada plan está en [Precios](/precios).`,
         q: "¿Qué incluye el plan Gratis?",
         a: `Hasta 3 cuentas, hasta 2 metas de ahorro, importar movimientos del banco (sin límite de importaciones) y la puntuación financiera. Puedes usarlo el tiempo que quieras, sin tarjeta.
 
-No incluye inversiones, historial de patrimonio, análisis avanzado (la página Analíticas; en Gratis aparece «Solo en Pro» y los datos se conservan), la descarga de una copia desde la aplicación, la conexión con ChatGPT o Claude ni el atajo del iPhone. Si ya usabas esa conexión o el atajo en Gratis, los conservas.`,
+No incluye inversiones, historial de patrimonio, análisis avanzado (la página Analíticas; en Gratis aparece «Solo en Pro» y los datos se conservan), la descarga de una copia desde la aplicación, la conexión con ChatGPT, Claude o Grok Bot ni el atajo del iPhone. Si ya usabas esa conexión o el atajo en Gratis, los conservas.`,
       },
       {
         q: "¿Qué incluye Pro?",
-        a: `Cuentas y metas de ahorro ilimitadas, inversiones, historial de patrimonio, análisis avanzado, descarga de una copia de tus datos, importar movimientos, puntuación financiera, conexión con ChatGPT o Claude y el atajo del iPhone. Lo mismo en el plan mensual y en el de por vida.`,
+        a: `Cuentas y metas de ahorro ilimitadas, inversiones, historial de patrimonio, análisis avanzado, descarga de una copia de tus datos, importar movimientos, puntuación financiera, conexión con ChatGPT, Claude o Grok Bot y el atajo del iPhone. Lo mismo en el plan mensual y en el de por vida.`,
       },
       {
         q: "¿El primer mes del Pro mensual es gratis?",
@@ -226,7 +226,7 @@ Nunca te piden ni guardan las claves de tu banco. El cobro lo procesa Stripe; Ga
       },
       {
         q: "Si conecto Garra con un chat, ¿qué pasa con mis datos?",
-        a: `Los datos que consultes o apuntes a través de esa conexión salen hacia el servicio que hayas conectado (por ejemplo ChatGPT o Claude) para poder atenderte. Tú decides cuándo conectar o quitar el acceso.`,
+        a: `Los datos que consultes o apuntes a través de esa conexión salen hacia el servicio que hayas conectado (por ejemplo ChatGPT, Claude o Grok Bot) para poder atenderte. Tú decides cuándo conectar o quitar el acceso.`,
       },
     ],
   },

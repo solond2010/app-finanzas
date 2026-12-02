@@ -10,12 +10,12 @@ const sample = {
   last_used_at: "2026-11-25T15:00:00.000Z",
 }
 
-describe("tarjeta Conectar con ChatGPT/Claude", () => {
+describe("tarjeta Conectar con ChatGPT, Claude o Grok Bot", () => {
   it("muestra la sección, la URL, la ayuda Bearer y el aviso de próximamente mientras el flag esté apagado", () => {
     const html = renderToStaticMarkup(
       <McpConnectCardView tokens={[]} connectorsPublic={false} />,
     )
-    expect(html).toContain("Conectar con ChatGPT/Claude")
+    expect(html).toContain("Conectar con ChatGPT, Claude o Grok Bot")
     expect(html).toContain("Ver guía")
     expect(html).toContain('href="/mcp"')
     expect(html).toContain(MCP_ENDPOINT_URL)
@@ -27,12 +27,13 @@ describe("tarjeta Conectar con ChatGPT/Claude", () => {
     expect(html.toLowerCase()).not.toMatch(/moha|mohamed|amin/)
   })
 
-  it("enseña los pasos de ChatGPT y Claude.ai solo si el flag está activo", () => {
+  it("enseña los pasos de ChatGPT, Claude.ai y Grok Bot solo si el flag está activo", () => {
     const html = renderToStaticMarkup(
       <McpConnectCardView tokens={[]} connectorsPublic />,
     )
     expect(html).toContain("ChatGPT")
     expect(html).toContain("Claude.ai")
+    expect(html).toContain("Grok Bot")
     expect(html).toContain(MCP_OAUTH_CONNECTOR_STEPS[0].text)
     expect(html).not.toContain("Próximamente")
   })
