@@ -217,7 +217,7 @@ export function computeInvestments(accounts: Account[], positions: Position[], q
   const gain = round2(quoted.reduce((s, r) => s + r.gain, 0))
   const quotedInvested = quoted.reduce((s, r) => s + r.invested, 0)
   const slices: { key: SliceKey; label: string; value: number }[] = [...byClass.entries()].map(([k, v]) => ({ key: k, label: ASSET_CLASS_LABELS[k], value: v }))
-  if (unassigned > 0) slices.push({ key: "sin_asignar", label: "Sin asignar", value: unassigned })
+  if (unassigned > 0) slices.push({ key: "sin_asignar", label: "Efectivo disponible", value: unassigned })
   const sliceTotal = slices.reduce((s, x) => s + x.value, 0)
   const allocation = slices.filter((x) => x.value > 0.005).map((x) => ({ ...x, value: round2(x.value), pct: sliceTotal > 0 ? (x.value / sliceTotal) * 100 : 0 })).sort((x, y) => y.value - x.value)
 

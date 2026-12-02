@@ -167,7 +167,7 @@ export function PositionDialog({ open, onOpenChange, editing, defaultAccountId, 
     }
   }
 
-  // Comprar usa el dinero «sin asignar» de la cuenta: no cambia su saldo.
+  // Comprar usa el efectivo disponible («sin asignar») de la cuenta: no cambia su saldo.
   const available = !editing && unassignedByAccount ? unassignedByAccount[accountId] : undefined
   const feePreview = parseOptionalCommission(commission) ?? 0
   const costEur = Number(units) > 0 && Number(buyPrice) > 0 ? convertToEur(Number(units) * Number(buyPrice), (selected?.currency ?? currency) as CurrencyCode) + feePreview : 0
@@ -434,8 +434,8 @@ export function PositionDialog({ open, onOpenChange, editing, defaultAccountId, 
                     <Input id="dca-day" type="number" inputMode="numeric" min={1} max={28} value={dcaDay} onChange={(e) => setDcaDay(e.target.value)} className="w-24" />
                   </div>
                 )}
-                {dcaShort && <p className="col-span-2 flex items-start gap-1.5 text-[11px] text-amber-600 dark:text-amber-400"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" />Ahora hay {money(freeNow ?? 0)} sin asignar en esta cuenta. El aporte se aplicará igualmente; actualiza el saldo de la cuenta cuando ingreses el dinero.</p>}
-                <p className="col-span-2 text-[11px] text-muted-foreground">Cada {dcaFreq === "monthly" ? `mes, el día ${Math.min(28, Math.max(1, Number(dcaDay) || 1))},` : "semana"} se suman participaciones a esta posición con el precio de mercado (o el de compra si no hay cotización), usando el dinero sin asignar de la cuenta. Nunca se aplica dos veces el mismo aporte.</p>
+                {dcaShort && <p className="col-span-2 flex items-start gap-1.5 text-[11px] text-amber-600 dark:text-amber-400"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" />Ahora hay {money(freeNow ?? 0)} de efectivo disponible en esta cuenta. El aporte se aplicará igualmente; actualiza el saldo de la cuenta cuando ingreses el dinero.</p>}
+                <p className="col-span-2 text-[11px] text-muted-foreground">Cada {dcaFreq === "monthly" ? `mes, el día ${Math.min(28, Math.max(1, Number(dcaDay) || 1))},` : "semana"} se suman participaciones a esta posición con el precio de mercado (o el de compra si no hay cotización), usando el efectivo disponible de la cuenta. Nunca se aplica dos veces el mismo aporte.</p>
               </div>
             )}
           </div>
@@ -467,8 +467,8 @@ export function PositionDialog({ open, onOpenChange, editing, defaultAccountId, 
           {available !== undefined && costEur > 0 && (
             <p className={cn("rounded-xl px-3 py-2 text-xs", exceeds ? "bg-amber-500/10 text-amber-600 dark:text-amber-400" : "bg-muted/40 text-muted-foreground")} role={exceeds ? "alert" : undefined}>
               {exceeds
-                ? `Cuesta ${money(costEur)} y en esta cuenta solo quedan ${money(Math.max(0, available))} sin asignar. Si has metido dinero nuevo, actualiza antes el saldo en Cuentas.`
-                : `Usa ${money(costEur)} del dinero sin asignar de la cuenta (quedan ${money(Math.max(0, available - costEur))}). El saldo no cambia.`}
+                ? `Cuesta ${money(costEur)} y en esta cuenta solo hay ${money(Math.max(0, available))} de efectivo disponible. Si has metido dinero nuevo, actualiza antes el saldo en Cuentas.`
+                : `Usa ${money(costEur)} del efectivo disponible de la cuenta (quedan ${money(Math.max(0, available - costEur))}). El saldo no cambia.`}
             </p>
           )}
         </div>

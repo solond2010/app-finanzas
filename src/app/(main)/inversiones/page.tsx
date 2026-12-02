@@ -255,10 +255,10 @@ export default function InversionesPage() {
       <PaywallPreview locked={locked} title="Esto es de Garra Pro" description="Inversiones, historial de patrimonio y analíticas. Tus datos siguen ahí.">
       <section className={cn("grid gap-4", hasPositions && "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]")}>
         <div className="min-w-0 rounded-2xl hero-panel p-4 sm:p-6">
-          <p className="page-section-label">Valor de mercado</p>
+          <p className="page-section-label">Lo que vale hoy tu cartera</p>
           <p className="hero-figure mt-1 text-[34px] font-bold leading-none tracking-tight tabular-nums sm:text-[42px]"><Sensitive>{money(view.total)}</Sensitive></p>
-          <p className="mt-2 text-sm text-muted-foreground">{view.accounts.length === 1 ? "1 cuenta de inversión" : `${view.accounts.length} cuentas de inversión`} · posiciones + efectivo real</p>
-          {hasPositions && <p className="mt-3 text-xs text-muted-foreground"><Sensitive className="tabular-nums">{money(view.assigned)}</Sensitive> en posiciones{view.unassigned > 0.005 ? <> · <Sensitive className="tabular-nums">{money(view.unassigned)}</Sensitive> sin asignar</> : null}{view.capital > 0 ? <> · <Sensitive className="tabular-nums">{money(view.capital)}</Sensitive> en cuenta</> : null}</p>}
+          <p className="mt-2 text-sm text-muted-foreground">{view.accounts.length === 1 ? "1 cuenta de inversión" : `${view.accounts.length} cuentas de inversión`} · tus posiciones a precio de hoy más el efectivo de la cuenta</p>
+          {view.capital > 0 && <p className="mt-3 text-[11px] leading-4 text-muted-foreground/80">En Cuentas figuran <Sensitive className="tabular-nums">{money(view.capital)}</Sensitive>: es el saldo que apuntaste y no cambia con el mercado.</p>}
         </div>
 
         {hasPositions && <div className="grid min-w-0 grid-cols-2 gap-4 lg:grid-cols-1">
@@ -312,17 +312,19 @@ export default function InversionesPage() {
                     {a.rows.some((r) => r.hasQuote) && Math.abs(a.gain) >= 0.005 && (
                       <span className={cn("block text-[11px] font-medium tabular-nums", tone(a.gain))}><Sensitive>{signed(a.gain)}</Sensitive></span>
                     )}
-                    <span className="mt-0.5 block text-[11px] tabular-nums text-muted-foreground"><Sensitive>{money(a.balance)}</Sensitive> en cuenta</span>
+                    <span className="mt-0.5 block text-[11px] tabular-nums text-muted-foreground/80">saldo en Cuentas <Sensitive>{money(a.balance)}</Sensitive></span>
                   </div>
                 </div>
                 {a.rows.length > 0 && <>
                 <div className="mt-3 flex h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden><div className="h-full bg-primary" style={{ width: `${share}%` }} /></div>
                 <ul className="mt-2 divide-y divide-border/60">{a.rows.map((r) => positionRow(r))}</ul>
-                <div className="mt-1 flex items-center gap-3 border-t border-border/60 px-1 pt-2.5">
-                  <span className="size-2.5 shrink-0 rounded-full bg-muted-foreground/40" aria-hidden />
-                  <span className="min-w-0 flex-1 text-sm text-muted-foreground">Sin asignar <span className="text-xs">(efectivo o sin detallar)</span></span>
-                  <Sensitive className="shrink-0 text-sm font-semibold tabular-nums text-foreground">{money(a.unassigned)}</Sensitive>
-                </div>
+                {a.unassigned > 0.005 && (
+                  <div className="mt-1 flex items-center gap-3 border-t border-border/60 px-1 pt-2.5">
+                    <span className="size-2.5 shrink-0 rounded-full bg-muted-foreground/40" aria-hidden />
+                    <span className="min-w-0 flex-1 text-sm text-muted-foreground">Efectivo disponible <span className="block text-xs text-muted-foreground/80">Dinero de la cuenta que aún no está en ninguna posición.</span></span>
+                    <Sensitive className="shrink-0 text-sm font-semibold tabular-nums text-foreground">{money(a.unassigned)}</Sensitive>
+                  </div>
+                )}
                 </>}
                 {a.over && <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" />{lastAutoByAccount[a.id]
                   ? `Aporte de ${new Date(`${lastAutoByAccount[a.id]}T12:00:00`).toLocaleDateString("es-ES", { month: "long" })} aplicado sin saldo libre suficiente: actualiza el saldo de la cuenta.`
