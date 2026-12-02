@@ -111,6 +111,10 @@ export default function InversionesPage() {
   const [deletingAccountId, setDeletingAccountId] = useState<string | null>(null)
   const atAccountCap = plan.enabled && !canHaveAccounts(plan.plan, true, state.accounts.length + 1)
   const requestNewAccount = () => {
+    if (locked) {
+      router.push("/precios")
+      return
+    }
     if (atAccountCap) {
       toast(`El plan gratis permite hasta ${FREE_MAX_ACCOUNTS} cuentas. Pásate a Pro para tener más.`, "error")
       router.push("/configuracion")
@@ -202,7 +206,11 @@ export default function InversionesPage() {
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Inversiones</h1>
         <p className="mt-1 text-sm text-muted-foreground">Tus cuentas de inversión y en qué está invertido su dinero.</p>
       </div>
-      {!locked && view.accounts.length > 0 && <Button variant="outline" onClick={() => openNew()}><Plus className="size-4 text-primary" />Añadir posición</Button>}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" onClick={requestNewAccount}><Plus className="size-4 text-primary" />Nueva cuenta</Button>
+        {locked && <a href="/precios" className="shrink-0 rounded-full border border-border bg-background/70 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">Solo en Pro</a>}
+        {!locked && view.accounts.length > 0 && <Button variant="outline" onClick={() => openNew()}><Plus className="size-4 text-primary" />Añadir posición</Button>}
+      </div>
     </header>
   )
   const dialogEl = (
