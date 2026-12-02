@@ -4,8 +4,8 @@ import { createSupabaseRouteClient } from "@/lib/server/request-context"
 import { isSupabaseAuthEnabled } from "@/lib/auth-mode"
 import { pricingProHref } from "@/lib/billing/pricing-page"
 
-const TITLE = "Conecta Garra a ChatGPT"
-const DESCRIPTION = "En 3 pasos: añade Garra en Plugins, autoriza y escribe @Garra. También puedes importar un Excel de gastos. Está en Pro; si ya lo usabas en Gratis, lo conservas."
+const TITLE = "Conecta Garra a ChatGPT, Claude o Grok Bot"
+const DESCRIPTION = "En 3 pasos: añade Garra en Plugins, autoriza y escribe @Garra. Funciona con ChatGPT, Claude y Grok Bot, con la misma URL. También puedes importar un Excel de gastos. Está en Pro; si ya lo usabas en Gratis, lo conservas."
 const OG_IMAGE = "https://www.migarra.app/opengraph-image.png"
 const CANONICAL = "https://www.migarra.app/mcp"
 

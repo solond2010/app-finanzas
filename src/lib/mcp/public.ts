@@ -4,8 +4,11 @@ export const MCP_ENDPOINT_URL = "https://www.migarra.app/api/mcp"
 export const MCP_TOKEN_DEFAULT_NAME = "MCP"
 export const MAX_ACTIVE_MCP_TOKENS = 5
 
-/** Pasos de ChatGPT y Claude.ai visibles en Ajustes tras la prueba real. */
+/** Pasos de ChatGPT, Claude.ai y Grok Bot visibles en Ajustes. */
 export const MCP_OAUTH_CONNECTORS_PUBLIC = true
+
+export const GROK_BOT_CONNECTOR_TEXT =
+  "En la app de escritorio de Grok Bot, abre «Conectar apps» y elige «Añadir un conector personalizado». Ponle el nombre «Garra», elige el tipo «Remote HTTPS» y pega la URL https://www.migarra.app/api/mcp. Pulsa «Añadir plugin» y, cuando lo pida, inicia sesión en Garra y autoriza. En el chat, escribe @ para elegir Garra."
 
 export const MCP_OAUTH_CONNECTOR_STEPS = [
   {
@@ -15,6 +18,10 @@ export const MCP_OAUTH_CONNECTOR_STEPS = [
   {
     title: "Claude.ai",
     text: "En Claude.ai, ve a Ajustes › Conectores, añade un conector personalizado con la misma URL y pulsa Conectar. Inicia sesión en Garra y autoriza el acceso.",
+  },
+  {
+    title: "Grok Bot",
+    text: GROK_BOT_CONNECTOR_TEXT,
   },
 ] as const
 

@@ -2,7 +2,7 @@ import type { ComponentType } from "react"
 import Link from "next/link"
 import { ChatCircleText, Plugs, ShieldCheck } from "@phosphor-icons/react/dist/ssr"
 import { GarraMark } from "@/components/brand/garra-logo"
-import { MCP_ENDPOINT_URL } from "@/lib/mcp/public"
+import { GROK_BOT_CONNECTOR_TEXT, MCP_ENDPOINT_URL } from "@/lib/mcp/public"
 import { CopyMcpUrlButton } from "@/components/mcp/copy-mcp-url-button"
 
 const BTN = "inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition-[filter,transform] active:scale-[0.98]"
@@ -49,9 +49,9 @@ export function McpGuide({ proHref }: { proHref: string }) {
 
         <header className="pb-8 pt-10 text-center sm:pt-14">
           <p className="inline-flex rounded-full border border-[#F5A52440] bg-[#F5A5241a] px-3 py-1 text-[13px] font-bold text-[#F5A524]">Solo en Pro</p>
-          <h1 className="mt-4 font-heading text-[2rem] font-extrabold leading-[1.05] tracking-tight sm:text-[3rem]">Conecta Garra a ChatGPT</h1>
+          <h1 className="mt-4 font-heading text-[2rem] font-extrabold leading-[1.05] tracking-tight sm:text-[3rem]">Conecta Garra a ChatGPT, Claude o Grok Bot</h1>
           <p className="mx-auto mt-4 max-w-xl text-[17px] leading-7 text-[#C3CAD3]">
-            Tres pasos. Luego apuntas gastos o importas un Excel desde el chat.
+            Tres pasos (aquí, con ChatGPT). Luego apuntas gastos o importas un Excel desde el chat. La URL es la misma en Claude y Grok Bot.
           </p>
         </header>
 
@@ -90,9 +90,15 @@ export function McpGuide({ proHref }: { proHref: string }) {
           })}
         </ol>
 
-        <p className="mt-4 text-center text-sm leading-6 text-[#8C96A3]">
-          También funciona en Claude.ai: Conectores, con la misma URL.
-        </p>
+        <section className="mt-4 rounded-[18px] border border-[#232B36] bg-[#151B23] p-5" aria-label="Otros chats">
+          <h2 className="text-lg font-bold leading-tight">También en Claude.ai y Grok Bot</h2>
+          <p className="mt-2 text-[15px] leading-6 text-[#8C96A3]">
+            <strong className="font-semibold text-[#C3CAD3]">Claude.ai:</strong> Conectores, con la misma URL.
+          </p>
+          <p className="mt-2 text-[15px] leading-6 text-[#8C96A3]">
+            <strong className="font-semibold text-[#C3CAD3]">Grok Bot:</strong> {GROK_BOT_CONNECTOR_TEXT}
+          </p>
+        </section>
 
         <section className="my-8 rounded-[24px] border border-[#F5A52433] bg-gradient-to-br from-[#1A1610] to-[#151B23] px-5 py-10 text-center">
           <h2 className="font-heading text-[1.5rem] font-extrabold tracking-tight sm:text-[2rem]">El MCP es una función de Pro</h2>

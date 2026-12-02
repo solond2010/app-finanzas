@@ -8,7 +8,7 @@ describe("guía pública /mcp", () => {
   it("enseña 3 pasos, la URL con botón de copiar, el Excel y el atajo a Pro, sin nombres personales", () => {
     const proHref = pricingProHref(false)
     const html = renderToStaticMarkup(<McpGuide proHref={proHref} />)
-    expect(html).toContain("Conecta Garra a ChatGPT")
+    expect(html).toContain("Conecta Garra a ChatGPT, Claude o Grok Bot")
     expect(html).toContain("Solo en Pro")
     expect(html).toContain("Añade Garra en Plugins")
     expect(html).toContain("Entra y pulsa Autorizar")
@@ -24,6 +24,9 @@ describe("guía pública /mcp", () => {
     expect(html).toContain(proHref.replaceAll("&", "&amp;"))
     expect(html).toContain("Si ya lo usabas en el plan gratis, lo conservas.")
     expect(html).toContain("Claude.ai")
+    expect(html).toContain("Grok Bot")
+    expect(html).toContain("Conectar apps")
+    expect(html).toContain("Remote HTTPS")
     expect(html).toContain("/ayuda")
     expect(html).toContain(">Ayuda</a>")
     expect(html).not.toContain("Ajustes")

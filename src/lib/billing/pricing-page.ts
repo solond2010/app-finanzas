@@ -60,7 +60,7 @@ export function featuresFromEntitlements(entitlements: Entitlements): PricingFea
     },
     { label: "Importar CSV", included: true },
     { label: "Puntuación financiera", included: true },
-    { label: "MCP (ChatGPT y Claude)", included: entitlements.export },
+    { label: "Conector (ChatGPT, Claude y Grok Bot)", included: entitlements.export },
     { label: "Atajo de iPhone", included: entitlements.export },
   ]
 }
