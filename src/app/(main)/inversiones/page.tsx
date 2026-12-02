@@ -290,6 +290,13 @@ export default function InversionesPage() {
           <span className="line-clamp-2 block break-words text-sm font-medium text-foreground">{r.name}</span>
           {r.code && <span className="block truncate font-mono text-[10px] text-muted-foreground/80">{r.code}</span>}
           <span className="block text-xs text-muted-foreground"><Sensitive>{r.units.toLocaleString("es-ES", { maximumFractionDigits: 4 })}</Sensitive> uds. · coste {unitPrice(r.avgCost, r.priceCurrency)}{r.hasQuote ? ` · hoy ${unitPrice(r.price, r.priceCurrency)}` : ""}</span>
+          {((r.yieldRate != null && Number.isFinite(r.yieldRate)) || r.maturityDate) && (
+            <span className="block text-[11px] text-muted-foreground/80">
+              {r.yieldRate != null && Number.isFinite(r.yieldRate) ? `${r.yieldRate.toLocaleString("es-ES", { maximumFractionDigits: 2 })} % anual` : ""}
+              {r.yieldRate != null && Number.isFinite(r.yieldRate) && r.maturityDate ? " · " : ""}
+              {r.maturityDate ? `Vencimiento ${r.maturityDate.split("-").reverse().join("/")}` : ""}
+            </span>
+          )}
           <span className="block text-[11px] text-muted-foreground/80">{r.hasQuote ? `Precio de mercado · ${freshnessLabel(r.quoteTime) ?? "sin hora"}` : "Precio de compra (sin cotización)"}</span>
         </span>
         <span className="shrink-0 text-right tabular-nums">

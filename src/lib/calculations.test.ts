@@ -278,6 +278,24 @@ describe("fundCurrentAmount", () => {
   it("recurre a ahorrado_actual si la cuenta vinculada ya no existe", () => {
     expect(fundCurrentAmount(fund({ cuenta_id: "acc_borrada", ahorrado_actual: 250 }), [])).toBe(250)
   })
+
+  it("sin lista de cuentas, sigue usando solo cuenta_id (metas actuales)", () => {
+    const accounts = [account({ id: "acc_1", saldo: 400 }), account({ id: "acc_2", saldo: 800 })]
+    expect(fundCurrentAmount(fund({ cuenta_id: "acc_1", ahorrado_actual: 10 }), accounts)).toBe(400)
+  })
+
+  it("si hay varias cuentas, suma sus saldos en la moneda de la cuenta principal", () => {
+    const accounts = [account({ id: "acc_1", saldo: 400 }), account({ id: "acc_2", saldo: 150 })]
+    expect(fundCurrentAmount(fund({ cuenta_id: "acc_1", cuenta_ids: ["acc_1", "acc_2"] }), accounts)).toBe(550)
+  })
+
+  it("convierte saldos de otra moneda a la de la cuenta principal", () => {
+    const accounts = [account({ id: "acc_1", saldo: 100, currency: "EUR" }), account({ id: "acc_2", saldo: 110, currency: "USD" })]
+    const sum = fundCurrentAmount(fund({ cuenta_id: "acc_1", cuenta_ids: ["acc_1", "acc_2"] }), accounts)
+    // 110 USD → EUR vía convertToEur; no se asume un tipo fijo en el test.
+    expect(sum).toBeGreaterThan(100)
+    expect(Number.isFinite(sum)).toBe(true)
+  })
 })
 
 describe("getCategoryInsights", () => {

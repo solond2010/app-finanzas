@@ -45,6 +45,10 @@ export interface Position {
   currency: string
   accountId?: string
   assetClass?: AssetClass
+  /** Rentabilidad anual en % (solo informativa; no mueve el valor de la cartera). */
+  yieldRate?: number
+  /** Fecha de vencimiento YYYY-MM-DD (solo informativa). */
+  maturityDate?: string
   dca?: boolean
   dcaAmount?: number
   dcaFreq?: DcaFreq
@@ -67,6 +71,8 @@ interface InvestmentRow {
   dca_amount: number | string | null
   dca_freq: string | null
   dca_last: string | null
+  yield_rate?: number | string | null
+  maturity_date?: string | null
 }
 
 export interface WatchItem { symbol: string; name: string }
@@ -323,6 +329,10 @@ function toRow(p: Position): Record<string, unknown> {
   // anterior, que volvía a aparecer en el próximo `fromRow`. Requiere haber
   // corrido supabase-assetclass.sql (si no, el upsert entero fallaría).
   base.asset_class = p.assetClass ?? null
+  // Igual que DCA: solo se envían si hay valor, para que el upsert no falle
+  // si supabase-investments-yield-maturity.sql aún no se ha ejecutado.
+  if (p.yieldRate != null && Number.isFinite(p.yieldRate)) base.yield_rate = p.yieldRate
+  if (p.maturityDate) base.maturity_date = p.maturityDate
   return base
 }
 
@@ -335,6 +345,8 @@ function fromRow(r: InvestmentRow): Position {
     dcaAmount: r.dca_amount != null ? Number(r.dca_amount) : undefined,
     dcaFreq: (r.dca_freq as DcaFreq | null) ?? undefined,
     dcaLast: r.dca_last ?? undefined,
+    yieldRate: r.yield_rate != null && r.yield_rate !== "" ? Number(r.yield_rate) : undefined,
+    maturityDate: r.maturity_date ?? undefined,
   }
 }
 

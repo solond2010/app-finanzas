@@ -119,6 +119,18 @@ describe("reducer / DELETE_ACCOUNT", () => {
     expect(next.sinkingFunds).toHaveLength(0)
   })
 
+  it("si la meta cuenta varias cuentas, borrar una no elimina la meta", () => {
+    const state: FinanceState = {
+      ...emptyState,
+      accounts: [baseAccount, { ...baseAccount, id: "acc2" }],
+      sinkingFunds: [{ id: "sf1", nombre: "20k líquidos", cantidad_objetivo: 20000, ahorrado_actual: 0, fecha_limite: "2027-01-01", cuenta_id: "acc1", cuenta_ids: ["acc1", "acc2"] }],
+    }
+    const next = reducer(state, { type: "DELETE_ACCOUNT", payload: "acc1" })
+    expect(next.sinkingFunds).toHaveLength(1)
+    expect(next.sinkingFunds[0].cuenta_id).toBe("acc2")
+    expect(next.sinkingFunds[0].cuenta_ids).toEqual([])
+  })
+
   it("desetiqueta la pata restante de un traspaso entre monedas al borrar una cuenta", () => {
     const state: FinanceState = {
       ...emptyState,

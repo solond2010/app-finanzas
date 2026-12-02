@@ -43,6 +43,8 @@ export type PortfolioRow = {
   gain: number // €
   gainPct: number | null
   hasQuote: boolean
+  yieldRate?: number
+  maturityDate?: string
 }
 
 export type Portfolio = {
@@ -112,6 +114,7 @@ export function computePortfolio(positions: Position[], quotes: Record<string, Q
       quoteTime: hasQuote ? q!.time ?? null : null, assetClass: assetClassOf(p), units: p.units, avgCost: p.buyPrice,
       price: hasQuote ? q!.price : p.buyPrice, priceCurrency: hasQuote ? q!.currency || p.currency : p.currency,
       invested: round2(invested), value: round2(value), gain: round2(gain), gainPct: invested > 0 ? (gain / invested) * 100 : null, hasQuote,
+      yieldRate: p.yieldRate, maturityDate: p.maturityDate,
     }
   }).sort((a, b) => b.value - a.value)
 

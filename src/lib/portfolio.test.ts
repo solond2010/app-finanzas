@@ -22,6 +22,15 @@ describe("computePortfolio", () => {
     expect(p.gain).toBe(0)
     expect(p.rows[0].hasQuote).toBe(false)
   })
+  it("rentabilidad y vencimiento se muestran pero no cambian el valor de la cartera", () => {
+    const plain = computePortfolio([pos({ id: "a", kind: "custom", units: 10, buyPrice: 10 })], {}, [])
+    const withYield = computePortfolio([pos({ id: "a", kind: "custom", units: 10, buyPrice: 10, assetClass: "renta_fija", yieldRate: 3.5, maturityDate: "2028-06-15" })], {}, [])
+    expect(withYield.value).toBe(plain.value)
+    expect(withYield.invested).toBe(plain.invested)
+    expect(withYield.gain).toBe(plain.gain)
+    expect(withYield.rows[0].yieldRate).toBe(3.5)
+    expect(withYield.rows[0].maturityDate).toBe("2028-06-15")
+  })
   it("aportaciones por mes: usa los aportes o, si no hay, la compra inicial; y el plan mensual", () => {
     const p = computePortfolio(
       [pos({ id: "a", dca: true, dcaAmount: 100, dcaFreq: "monthly" }), pos({ id: "b", date: "2026-09-10", units: 2, buyPrice: 25 })],

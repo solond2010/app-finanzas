@@ -12,6 +12,7 @@ import { describeSyncFailure } from "./sync-failure-reason"
 import { isSyncNetworkError } from "./sync-offline-notice"
 import { type CurrencyCode, refreshExchangeRates } from "./currency"
 import { buildPreciseNetWorthHistory, hasTransferPair, isTransfer } from "./calculations"
+import { sinkingFundAfterRemovingAccount } from "./sinking-fund"
 import { localDateKey, parseLocalDate } from "./date-utils"
 import type { InterestFrequency } from "./remunerated-accounts"
 
@@ -64,6 +65,8 @@ export interface SinkingFund {
   fecha_limite: string
   ahorrado_actual: number
   cuenta_id: string
+  /** Varias cuentas; si falta o está vacía, cuenta solo cuenta_id (metas actuales). */
+  cuenta_ids?: string[]
 }
 
 export interface MonthlySummary {
@@ -273,6 +276,7 @@ type SinkingFundRow = {
   ahorrado: number | string | null
   fecha_limite: string | null
   cuenta_id?: string | null
+  cuenta_ids?: string[] | null
 }
 
 type TransactionPayload = Omit<TransactionRow, "monto" | "tags" | "descripcion" | "tienda"> & { monto: number; tags: string[]; descripcion: string; tienda?: string }
@@ -378,7 +382,9 @@ export function reducer(state: FinanceState, action: Action): FinanceState {
         ...state,
         accounts: state.accounts.filter((a) => a.id !== deletedId),
         transactions: remaining,
-        sinkingFunds: state.sinkingFunds.filter((s) => s.cuenta_id !== deletedId),
+        sinkingFunds: state.sinkingFunds
+          .map((s) => sinkingFundAfterRemovingAccount(s, deletedId))
+          .filter((s): s is SinkingFund => s !== null),
       }
     }
     case "ADD_TRANSACTION": {
@@ -1086,7 +1092,7 @@ export function collectDeletesFromAction(state: FinanceState, action: Action, pe
         if (t.cuenta_id === action.payload && !isLocalOnlyOpeningTx(t)) pending.transactions.add(t.id)
       }
       for (const s of state.sinkingFunds) {
-        if (s.cuenta_id === action.payload) pending.sinking_funds.add(s.id)
+        if (sinkingFundAfterRemovingAccount(s, action.payload) === null) pending.sinking_funds.add(s.id)
       }
       break
     }
@@ -1253,6 +1259,7 @@ function coerceSinkingFund(value: unknown): SinkingFund | null {
     ...(f as SinkingFund),
     id: f.id,
     cuenta_id: typeof f.cuenta_id === "string" ? f.cuenta_id : "",
+    ...(Array.isArray(f.cuenta_ids) ? { cuenta_ids: f.cuenta_ids.filter((id): id is string => typeof id === "string" && id.length > 0) } : {}),
     cantidad_objetivo,
     ahorrado_actual,
     nombre: typeof f.nombre === "string" ? f.nombre : "",
@@ -1409,7 +1416,8 @@ function formatTransaction(t: TransactionRow): Transaction {
 }
 
 function formatSinkingFund(s: SinkingFundRow): SinkingFund {
-  return { id: s.id, nombre: s.nombre ?? "", cantidad_objetivo: Number(s.objetivo) || 0, fecha_limite: s.fecha_limite ?? "", ahorrado_actual: Number(s.ahorrado) || 0, cuenta_id: s.cuenta_id ?? "" }
+  const cuenta_ids = Array.isArray(s.cuenta_ids) ? s.cuenta_ids.filter((id): id is string => typeof id === "string" && id.length > 0) : undefined
+  return { id: s.id, nombre: s.nombre ?? "", cantidad_objetivo: Number(s.objetivo) || 0, fecha_limite: s.fecha_limite ?? "", ahorrado_actual: Number(s.ahorrado) || 0, cuenta_id: s.cuenta_id ?? "", ...(cuenta_ids && cuenta_ids.length > 1 ? { cuenta_ids } : {}) }
 }
 
 function unformatAccount(a: Account) {
@@ -1446,6 +1454,11 @@ function unformatSinkingFund(s: SinkingFund) {
     // siga sincronizando aunque supabase-sinkingfunds-cuenta.sql no se haya
     // ejecutado todavía (la columna cuenta_id es nueva).
     ...(s.cuenta_id ? { cuenta_id: s.cuenta_id } : {}),
+    // Solo se envía si el usuario eligió varias cuentas, o si pasó de varias
+    // a una (array vacío → null) para borrar la lista. Así las metas que no
+    // se han tocado siguen sincronizando aunque la columna aún no exista.
+    ...(s.cuenta_ids && s.cuenta_ids.length > 1 ? { cuenta_ids: s.cuenta_ids } : {}),
+    ...(s.cuenta_ids && s.cuenta_ids.length === 0 ? { cuenta_ids: null } : {}),
   }
 }
 

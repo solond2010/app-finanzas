@@ -59,6 +59,8 @@ export function PositionDialog({ open, onOpenChange, editing, defaultAccountId, 
   const [accountId, setAccountId] = useState("")
   const [warned, setWarned] = useState(false)
   const [assetClass, setAssetClass] = useState<AssetClass>("acciones")
+  const [yieldRate, setYieldRate] = useState("")
+  const [maturityDate, setMaturityDate] = useState("")
   const [commission, setCommission] = useState("")
 
   const investAccounts = useMemo(() => {
@@ -92,11 +94,14 @@ export function PositionDialog({ open, onOpenChange, editing, defaultAccountId, 
         setDcaDay(String(Math.min(28, Number((editing.dcaLast ?? editing.date).slice(8, 10)) || 1)))
         setAccountId(editing.accountId ?? investAccounts[0]?.id ?? "")
         setAssetClass(editing.assetClass ?? defaultAssetClass(editing.kind))
+        setYieldRate(editing.yieldRate != null ? String(editing.yieldRate) : "")
+        setMaturityDate(editing.maturityDate ?? "")
       } else {
         setKind("stock"); setSelected(null); setCustomName("")
         setCurrency("EUR"); setDate(localDateKey()); setUnits(""); setBuyPrice("")
         setDca(false); setDcaAmount(""); setDcaFreq("monthly"); setDcaDay(String(Math.min(28, new Date().getDate()))); setAccountId(defaultAccountId ?? investAccounts[0]?.id ?? "")
         setAssetClass(defaultAssetClass("stock"))
+        setYieldRate(""); setMaturityDate("")
       }
       setWarned(false)
     })
@@ -204,13 +209,24 @@ export function PositionDialog({ open, onOpenChange, editing, defaultAccountId, 
       ? { dca: true, dcaAmount: Number(dcaAmount), dcaFreq, dcaLast: dcaLastFor() }
       : { dca: false, dcaAmount: undefined, dcaFreq: undefined, dcaLast: undefined }
 
+    let rentaFijaFields: { yieldRate?: number; maturityDate?: string } = {}
+    if (assetClass === "renta_fija") {
+      const rawYield = yieldRate.trim().replace(",", ".")
+      if (rawYield) {
+        const n = Number(rawYield)
+        if (!Number.isFinite(n)) { toast("La rentabilidad anual no es un número válido", "error"); return }
+        rentaFijaFields.yieldRate = n
+      }
+      if (maturityDate.trim()) rentaFijaFields.maturityDate = maturityDate.trim()
+    }
+
     let payload: Omit<Position, "id">
     if (kind === "custom") {
       if (!customName.trim()) { toast("Pon un nombre al activo", "error"); return }
-      payload = { kind, symbol: editing?.kind === "custom" ? editing.symbol : `custom:${customName.trim().toLowerCase()}`, name: customName.trim(), date, units: u, buyPrice: p, currency, accountId, assetClass, ...dcaFields }
+      payload = { kind, symbol: editing?.kind === "custom" ? editing.symbol : `custom:${customName.trim().toLowerCase()}`, name: customName.trim(), date, units: u, buyPrice: p, currency, accountId, assetClass, ...dcaFields, ...rentaFijaFields }
     } else {
       if (!selected) { toast("Busca y selecciona un activo", "error"); return }
-      payload = { kind, symbol: selected.symbol, name: selected.name, isin: selected.isin, date, units: u, buyPrice: p, currency: selected.currency, accountId, assetClass, ...dcaFields }
+      payload = { kind, symbol: selected.symbol, name: selected.name, isin: selected.isin, date, units: u, buyPrice: p, currency: selected.currency, accountId, assetClass, ...dcaFields, ...rentaFijaFields }
     }
 
     // La comisión se incorpora al precio medio: (precio×uds + comisión) / uds.
@@ -454,6 +470,20 @@ export function PositionDialog({ open, onOpenChange, editing, defaultAccountId, 
               </SelectContent>
             </Select>
           </div>
+
+          {assetClass === "renta_fija" && (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs text-muted-foreground" htmlFor="rf-yield">Rentabilidad anual (%)</label>
+                <Input id="rf-yield" inputMode="decimal" value={yieldRate} onChange={(e) => setYieldRate(e.target.value)} placeholder="Ej: 3,5" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs text-muted-foreground" htmlFor="rf-maturity">Vencimiento</label>
+                <Input id="rf-maturity" type="date" value={maturityDate} onChange={(e) => setMaturityDate(e.target.value)} />
+              </div>
+              <p className="col-span-2 text-[11px] text-muted-foreground">Solo se guarda y se muestra. No cambia lo que vale hoy la cartera.</p>
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <label className="text-xs text-muted-foreground">Cuenta / cartera</label>

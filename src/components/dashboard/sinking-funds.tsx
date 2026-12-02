@@ -7,20 +7,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { useFinance, type SinkingFund, generateId } from "@/lib/store"
-import { calculateMonthlySaving, fundCurrentAmount } from "@/lib/calculations"
+import { useFinance, type Account, type SinkingFund, generateId } from "@/lib/store"
+import { calculateMonthlySaving, fundAccountIds, fundCurrentAmount } from "@/lib/calculations"
 import { PiggyBank, Plus, Pencil, Trash2, Target, AlertCircle } from "@/components/icons"
 import { currencySymbol } from "@/lib/currency"
 import { Sensitive } from "@/components/shared/sensitive"
@@ -39,14 +32,18 @@ function SinkingFundForm({
   onCancel,
 }: {
   fund?: SinkingFund
-  accounts: { id: string; nombre: string; saldo: number }[]
+  accounts: Pick<Account, "id" | "nombre" | "saldo" | "currency">[]
   onSave: (f: SinkingFund) => void
   onCancel: () => void
 }) {
   const [nombre, setNombre] = useState(fund?.nombre ?? "")
   const [objetivo, setObjetivo] = useState(String(fund?.cantidad_objetivo ?? ""))
   const [fechaLimite, setFechaLimite] = useState(fund?.fecha_limite ?? "")
-  const [cuentaId, setCuentaId] = useState(fund?.cuenta_id ?? accounts[0]?.id ?? "")
+  const [cuentaIds, setCuentaIds] = useState<string[]>(() => {
+    const ids = fund ? fundAccountIds(fund) : []
+    if (ids.length > 0) return ids
+    return accounts[0]?.id ? [accounts[0].id] : []
+  })
   const [error, setError] = useState("")
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -54,25 +51,28 @@ function SinkingFundForm({
     setError("")
     if (!nombre.trim()) { setError("Ponle un nombre a la meta."); return }
     if (!fechaLimite) { setError("Indica una fecha límite."); return }
-    if (!cuentaId) { setError("Selecciona una cuenta vinculada."); return }
+    if (cuentaIds.length === 0) { setError("Selecciona al menos una cuenta."); return }
 
     const cantidadObjetivo = parseAmount(objetivo)
     if (!cantidadObjetivo) { setError("El objetivo debe ser un importe mayor que 0."); return }
 
-    // ahorrado_actual ya no se edita a mano: el progreso siempre se calcula en
-    // vivo a partir del saldo real de la cuenta vinculada (fundCurrentAmount).
-    // Se guarda una foto del saldo actual solo como respaldo por si la cuenta
-    // llegara a borrarse más adelante.
-    const ahorradoActual = accounts.find((a) => a.id === cuentaId)?.saldo ?? 0
-
-    onSave({
+    // ahorrado_actual ya no se edita a mano: el progreso se calcula en vivo
+    // con el saldo de las cuentas marcadas (fundCurrentAmount). Se guarda
+    // una foto solo como respaldo por si esas cuentas llegaran a borrarse.
+    const hadMultiple = (fund?.cuenta_ids?.length ?? 0) > 1
+    const primaryId = (fund?.cuenta_id && cuentaIds.includes(fund.cuenta_id) ? fund.cuenta_id : cuentaIds[0])
+    const draft: SinkingFund = {
       id: fund?.id ?? generateId(),
       nombre: nombre.trim(),
       cantidad_objetivo: cantidadObjetivo,
-      ahorrado_actual: ahorradoActual,
+      ahorrado_actual: 0,
       fecha_limite: fechaLimite,
-      cuenta_id: cuentaId,
-    })
+      cuenta_id: primaryId,
+      ...(cuentaIds.length > 1 ? { cuenta_ids: cuentaIds } : hadMultiple ? { cuenta_ids: [] } : {}),
+    }
+    draft.ahorrado_actual = fundCurrentAmount(draft, accounts)
+
+    onSave(draft)
   }
 
   return (
@@ -91,16 +91,24 @@ function SinkingFundForm({
           <Input type="date" value={fechaLimite} onChange={(e) => setFechaLimite(e.target.value)} required />
         </div>
         <div className="sm:col-span-2 space-y-1.5">
-          <label className="text-xs text-muted-foreground">Cuenta vinculada</label>
-          <Select value={cuentaId} onValueChange={(v) => v && setCuentaId(v)} items={Object.fromEntries(accounts.map((a) => [a.id, a.nombre]))}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {accounts.map((a) => (
-                <SelectItem key={a.id} value={a.id}>{a.nombre}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p className="text-[11px] text-muted-foreground">El progreso se calcula solo con el saldo real de esta cuenta.</p>
+          <p className="text-xs text-muted-foreground">Cuentas que cuentan</p>
+          <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-border p-2">
+            {accounts.map((a) => {
+              const checked = cuentaIds.includes(a.id)
+              return (
+                <label key={a.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-muted/50">
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-primary"
+                    checked={checked}
+                    onChange={() => setCuentaIds((ids) => checked ? ids.filter((id) => id !== a.id) : [...ids, a.id])}
+                  />
+                  <span className="min-w-0 truncate">{a.nombre}</span>
+                </label>
+              )
+            })}
+          </div>
+          <p className="text-[11px] text-muted-foreground">El progreso suma el saldo real de las cuentas que marques. Si marcas más de una y tienen distinta moneda, se convierte a la de la primera.</p>
         </div>
       </div>
       {error && (
@@ -183,7 +191,8 @@ export function SinkingFundsGrid() {
               const ahorradoActual = fundCurrentAmount(fund, displayAccounts)
               const progress = fund.cantidad_objetivo > 0 ? Math.min(Math.round((ahorradoActual / fund.cantidad_objetivo) * 100), 100) : 0
               const monthly = calculateMonthlySaving(fund.cantidad_objetivo, ahorradoActual, fund.fecha_limite)
-              const account = displayAccounts.find((a) => a.id === fund.cuenta_id)
+              const linkedAccounts = fundAccountIds(fund).map((id) => displayAccounts.find((a) => a.id === id)).filter((a): a is typeof displayAccounts[number] => !!a)
+              const account = linkedAccounts[0] ?? displayAccounts.find((a) => a.id === fund.cuenta_id)
               const symbol = currencySymbol(account?.currency ?? "EUR")
               const done = progress >= 100
               const barColor = done ? "bg-emerald-500" : "bg-[var(--gold)]"
@@ -214,7 +223,7 @@ export function SinkingFundsGrid() {
                           <Pencil aria-hidden="true" className="h-3 w-3 shrink-0 text-muted-foreground opacity-100 sm:opacity-0 sm:group-hover:opacity-100" />
                         </button>
                       </h3>
-                      {account && <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{account.nombre}</p>}
+                      {linkedAccounts.length > 0 && <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{linkedAccounts.map((a) => a.nombre).join(" · ")}</p>}
                     </div>
                     <span className={`shrink-0 text-sm font-bold tabular-nums ${pctColor}`}>{progress}%</span>
                   </div>

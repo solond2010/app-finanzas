@@ -1,6 +1,9 @@
 import type { Account, Transaction, MonthlySummary, NetWorthSnapshot, SinkingFund } from "./store"
-import { convertToEur, type CurrencyCode } from "./currency"
+import { convertFromEur, convertToEur, type CurrencyCode } from "./currency"
 import { parseLocalDate } from "./date-utils"
+import { fundAccountIds } from "./sinking-fund"
+
+export { fundAccountIds } from "./sinking-fund"
 
 export type CurrencyByAccount = ReadonlyMap<string, CurrencyCode>
 
@@ -29,9 +32,19 @@ export function accountGoal(account: Account, sinkingFunds: SinkingFund[]): numb
 // traspaso de la cuenta vinculada. Como esa cuenta es obligatoria al crear la
 // meta, el saldo real de la cuenta es siempre la fuente de verdad; el campo
 // guardado solo sirve de respaldo si la cuenta llegó a borrarse.
-export function fundCurrentAmount(fund: SinkingFund, accounts: Account[]): number {
-  const account = accounts.find((a) => a.id === fund.cuenta_id)
-  return account ? account.saldo : fund.ahorrado_actual
+function convertAmount(amount: number, from: CurrencyCode, to: CurrencyCode): number {
+  if (from === to) return amount
+  return convertFromEur(convertToEur(amount, from), to)
+}
+
+export function fundCurrentAmount(fund: SinkingFund, accounts: readonly Pick<Account, "id" | "saldo" | "currency">[]): number {
+  const ids = fundAccountIds(fund)
+  const matched = ids.map((id) => accounts.find((a) => a.id === id)).filter((a): a is Pick<Account, "id" | "saldo" | "currency"> => !!a)
+  if (matched.length === 0) return fund.ahorrado_actual
+  if (matched.length === 1) return matched[0].saldo
+  const primary = accounts.find((a) => a.id === fund.cuenta_id) ?? matched[0]
+  const target = primary.currency ?? "EUR"
+  return matched.reduce((sum, a) => sum + convertAmount(a.saldo, a.currency ?? "EUR", target), 0)
 }
 
 /** Umbral bajo el cual el colchón de emergencia se considera prioridad. */
