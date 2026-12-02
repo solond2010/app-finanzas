@@ -7,7 +7,7 @@ import { useToast } from "@/components/ui/toast"
 import { fullySoldPositionIds, salesHistory, useInvestmentSales } from "@/lib/investment-sales"
 import { useQuotes } from "@/lib/use-quotes"
 import { computeInvestments, freshnessLabel, looksLikeCode, type PortfolioRow, type SliceKey } from "@/lib/portfolio"
-import { useFinance } from "@/lib/store"
+import { useFinance, type Account } from "@/lib/store"
 import { chartAxisFormatter, chartFormatter, money } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { Sensitive } from "@/components/shared/sensitive"
@@ -22,7 +22,7 @@ import { chartSeries } from "@/lib/net-worth-chart"
 import { usePrivacy } from "@/lib/privacy"
 import { convertToEur, type CurrencyCode } from "@/lib/currency"
 import { localDateKey } from "@/lib/date-utils"
-import { AlertTriangle, ChartPieSlice, ChatText, ChevronDown, HandCoins, PiggyBank, Plus, Repeat, TrendingUp } from "@/components/icons"
+import { AlertTriangle, ChartPieSlice, ChatText, ChevronDown, HandCoins, PiggyBank, Plus, Repeat, Trash2, TrendingUp } from "@/components/icons"
 import { AccountLogo } from "@/components/dashboard/account-logo"
 import { CompanyLogo } from "@/components/investments/company-logo"
 import { openFeedbackDialog } from "@/components/feedback/feedback-dialog"
@@ -30,6 +30,7 @@ import { PaywallPreview } from "@/components/billing/paywall-preview"
 import { usePlan } from "@/lib/billing/use-plan"
 import { canHaveAccounts, FREE_MAX_ACCOUNTS } from "@/lib/billing/plans"
 import { AccountDialog } from "@/components/dashboard/account-dialog"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 
 const CARD = "min-w-0 rounded-2xl border border-border/80 bg-card p-4 sm:p-5"
 const CLASS_COLORS: Record<SliceKey, string> = {
@@ -104,8 +105,10 @@ export default function InversionesPage() {
   const year12 = view.months.reduce((s, m) => s + m.amount, 0)
 
   const openNew = (accountId?: string) => setDialog({ open: true, editing: null, accountId })
-  // Alta en un solo sitio: crear la cuenta de inversión y, justo después, su primera posición.
+  // Alta en un solo sitio: la cuenta no se guarda hasta confirmar la primera posición.
   const [newAccount, setNewAccount] = useState(false)
+  const [pendingAccount, setPendingAccount] = useState<Account | null>(null)
+  const [deletingAccountId, setDeletingAccountId] = useState<string | null>(null)
   const atAccountCap = plan.enabled && !canHaveAccounts(plan.plan, true, state.accounts.length + 1)
   const requestNewAccount = () => {
     if (atAccountCap) {
@@ -119,7 +122,24 @@ export default function InversionesPage() {
   const actingPosition = acting ? positions.find((x) => x.id === acting.id) ?? null : null
   const actingRow = acting ? [...view.accounts.flatMap((a) => a.rows), ...view.orphans].find((r) => r.id === acting.id) ?? null : null
   const openEdit = (id: string, orphan = false) => setActing({ id, orphan })
-  const unassignedByAccount = useMemo(() => Object.fromEntries(view.accounts.map((a) => [a.id, a.unassigned])) as Record<string, number>, [view.accounts])
+  const unassignedByAccount = useMemo(() => {
+    const map = Object.fromEntries(view.accounts.map((a) => [a.id, a.unassigned])) as Record<string, number>
+    if (pendingAccount && map[pendingAccount.id] === undefined) {
+      map[pendingAccount.id] = convertToEur(pendingAccount.saldo, pendingAccount.currency)
+    }
+    return map
+  }, [view.accounts, pendingAccount])
+  const deletingAccount = deletingAccountId ? view.accounts.find((a) => a.id === deletingAccountId) ?? null : null
+  const confirmDeleteAccount = () => {
+    const id = deletingAccountId
+    if (!id) return
+    for (const p of positions.filter((x) => x.accountId === id)) {
+      if (!remove(p.id)) { toast("No se pudo eliminar ahora mismo", "error"); return }
+    }
+    dispatch({ type: "DELETE_ACCOUNT", payload: id })
+    retrySync()
+    toast("Cuenta de inversión eliminada", "success")
+  }
   // Aportes automáticos: al tener precios se aplican los vencidos. Cada mes
   // tiene un id fijo y antes de aplicar se relee la nube, así que no se
   // cuenta dos veces ni aunque haya dos dispositivos abiertos.
@@ -192,16 +212,41 @@ export default function InversionesPage() {
         onOpenChange={setNewAccount}
         defaultTipo="inversion"
         title="Nueva cuenta de inversión"
-        saldoHint="Lo que vale hoy tu cuenta en total (lo invertido más el efectivo). Luego añades su primera posición."
+        saldoHint="Lo que vale hoy tu cuenta en total (lo invertido más el efectivo). La cuenta se guarda al confirmar la primera posición."
         onSave={(a) => {
-          dispatch({ type: "ADD_ACCOUNT", payload: a })
           setNewAccount(false)
-          toast("Cuenta creada. Ahora añade tu primera posición", "success")
+          setPendingAccount(a)
+          toast("Ahora añade tu primera posición. La cuenta se guarda al confirmarla.", "success")
           setDialog({ open: true, editing: null, accountId: a.id })
         }}
       />
-      <PositionDialog open={dialog.open} onOpenChange={(open) => setDialog((d) => ({ ...d, open }))} editing={dialog.editing} defaultAccountId={dialog.accountId} unassignedByAccount={unassignedByAccount} />
+      <PositionDialog
+        open={dialog.open}
+        onOpenChange={(open) => {
+          setDialog((d) => ({ ...d, open }))
+          if (!open) setPendingAccount(null)
+        }}
+        editing={dialog.editing}
+        defaultAccountId={dialog.accountId}
+        unassignedByAccount={unassignedByAccount}
+        pendingAccount={pendingAccount}
+        onCommitPendingAccount={(a) => {
+          dispatch({ type: "ADD_ACCOUNT", payload: a })
+          setPendingAccount(null)
+        }}
+      />
       <PositionActionsDialog position={actingPosition} row={actingRow} onClose={() => setActing(null)} onEdit={(p) => setDialog({ open: true, editing: acting?.orphan ? { ...p, accountId: undefined } : p })} onSold={addSale} />
+      <ConfirmDialog
+        open={!!deletingAccountId}
+        onOpenChange={(open) => { if (!open) setDeletingAccountId(null) }}
+        destructive
+        title={deletingAccount ? ("¿Eliminar «" + deletingAccount.name + "»?") : "¿Eliminar esta cuenta?"}
+        confirmLabel="Eliminar"
+        description={deletingAccount && deletingAccount.rows.length > 0
+          ? "Se borra esta cuenta y sus posiciones, como si la hubieras apuntado por error. También se quitan los movimientos de esta cuenta. Si había un traspaso con otra cuenta, en la otra quedará como un movimiento normal. No se puede deshacer."
+          : "Se borra esta cuenta de inversión. Si tenía un saldo o movimientos, también se quitan. No se puede deshacer."}
+        onConfirm={confirmDeleteAccount}
+      />
     </>
   )
 
@@ -214,7 +259,7 @@ export default function InversionesPage() {
         {header}
         {betaBanner}
         <PaywallPreview locked={locked} title="Esto es de Garra Pro" description="Inversiones, historial de patrimonio y analíticas. Tus datos siguen ahí.">
-          <EmptyState bordered icon={ChartPieSlice} title="Aún no tienes cuentas de inversión" description="Crea aquí mismo tu cuenta de inversión (tu bróker, fondos…) y, en el mismo paso, añade en qué acciones, fondos o ETF está ese dinero. No hace falta pasar por Cuentas." action={locked ? undefined : { label: "Crear cuenta y primera posición", onClick: requestNewAccount }} />
+          <EmptyState bordered icon={ChartPieSlice} title="Aún no tienes cuentas de inversión" description="Crea aquí mismo tu cuenta de inversión (tu bróker, fondos…) y, en el mismo paso, añade en qué acciones, fondos o ETF está ese dinero. Nada se guarda hasta que confirmes la primera posición." action={locked ? undefined : { label: "Crear cuenta y primera posición", onClick: requestNewAccount }} />
         </PaywallPreview>
         {!locked && dialogEl}
       </div>
@@ -324,7 +369,10 @@ export default function InversionesPage() {
                 {a.over && <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" />{lastAutoByAccount[a.id]
                   ? `Aporte de ${new Date(`${lastAutoByAccount[a.id]}T12:00:00`).toLocaleDateString("es-ES", { month: "long" })} aplicado sin saldo libre suficiente: actualiza el saldo de la cuenta.`
                   : <>El coste de las posiciones ({money(a.positionsCost)}) supera bastante el saldo en cuenta ({money(a.balance)}). Actualiza el saldo en Cuentas o revisa las posiciones.</>}</p>}
-                <Button variant="ghost" size="sm" className="mt-2 text-primary" onClick={() => openNew(a.id)}><Plus className="size-4" />{a.rows.length > 0 ? "Añadir posición aquí" : "Detallar en qué está invertido"}</Button>
+                <div className="mt-2 flex flex-wrap items-center gap-1">
+                  <Button variant="ghost" size="sm" className="text-primary" onClick={() => openNew(a.id)}><Plus className="size-4" />{a.rows.length > 0 ? "Añadir posición aquí" : "Detallar en qué está invertido"}</Button>
+                  {!locked && <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-600" onClick={() => setDeletingAccountId(a.id)}><Trash2 className="size-4" />Eliminar</Button>}
+                </div>
               </div>
             )
           })}

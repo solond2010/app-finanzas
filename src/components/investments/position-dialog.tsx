@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { useFinance, generateId } from "@/lib/store"
+import { useFinance, generateId, type Account } from "@/lib/store"
 import { useInvestments, dcaAnchorForDay, defaultAssetClass, ASSET_CLASS_LABELS, type AssetClass, type AssetKind, type DcaFreq, type Position } from "@/lib/investments"
 import { useToast } from "@/components/ui/toast"
 import { cn } from "@/lib/utils"
@@ -31,7 +31,7 @@ const TYPE_LABEL: Record<string, string> = { EQUITY: "Acción", ETF: "ETF", MUTU
 
 const ISIN_RE = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/
 
-export function PositionDialog({ open, onOpenChange, editing, defaultAccountId, unassignedByAccount }: { open: boolean; onOpenChange: (o: boolean) => void; editing?: Position | null; defaultAccountId?: string; unassignedByAccount?: Record<string, number> }) {
+export function PositionDialog({ open, onOpenChange, editing, defaultAccountId, unassignedByAccount, pendingAccount, onCommitPendingAccount }: { open: boolean; onOpenChange: (o: boolean) => void; editing?: Position | null; defaultAccountId?: string; unassignedByAccount?: Record<string, number>; pendingAccount?: Account | null; onCommitPendingAccount?: (account: Account) => void }) {
   const { state, dispatch } = useFinance()
   const { add, update } = useInvestments()
   const { toast } = useToast()
@@ -63,8 +63,10 @@ export function PositionDialog({ open, onOpenChange, editing, defaultAccountId, 
 
   const investAccounts = useMemo(() => {
     const inv = state.accounts.filter((a) => a.tipo === "inversion")
-    return inv.length > 0 ? inv : state.accounts
-  }, [state.accounts])
+    const withPending = pendingAccount && !inv.some((a) => a.id === pendingAccount.id) ? [...inv, pendingAccount] : inv
+    if (withPending.length > 0) return withPending
+    return pendingAccount ? [pendingAccount] : state.accounts
+  }, [state.accounts, pendingAccount])
 
   const foreignCode = (selected?.currency ?? currency) as CurrencyCode
   const canPayInEur = foreignCode === "USD" || foreignCode === "CHF"
@@ -220,12 +222,13 @@ export function PositionDialog({ open, onOpenChange, editing, defaultAccountId, 
       if (!update({ ...payload, id: editing.id })) { toast("No se pudo guardar de forma segura: falta espacio para la cola local", "error"); return }
       toast("Posición actualizada", "success")
     } else {
+      if (pendingAccount && pendingAccount.id === accountId) onCommitPendingAccount?.(pendingAccount)
       const tm = Number(thisMonth.replace(",", "."))
       const { merged, saved } = add(payload, preexisting ? { preexisting: true, thisMonth: Number.isFinite(tm) && tm > 0 ? tm : 0, today: localDateKey() } : undefined)
       if (!saved) { toast("No se pudo guardar de forma segura: falta espacio para la cola local", "error"); return }
       // La comisión sale del saldo de la cuenta (el broker la cobra del efectivo).
       if (fee > 0 && accountId) {
-        const account = state.accounts.find((a) => a.id === accountId)
+        const account = state.accounts.find((a) => a.id === accountId) ?? (pendingAccount?.id === accountId ? pendingAccount : undefined)
         if (account) {
           const monto = Math.round((account.currency === "EUR" ? fee : convertFromEur(fee, account.currency as CurrencyCode)) * 100) / 100
           if (monto > 0) {
@@ -476,7 +479,7 @@ export function PositionDialog({ open, onOpenChange, editing, defaultAccountId, 
         <div className="shrink-0 space-y-3 border-t border-border bg-popover px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
           <div className="sm:hidden">{stickyMeta}</div>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)}>Cancelar</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)}>{pendingAccount ? "Cancelar (no se guarda la cuenta)" : "Cancelar"}</Button>
             <Button type="button" size="sm" onClick={handleConfirm}>{editing ? "Guardar" : exceeds && warned ? "Añadir igualmente" : "Confirmar inversión"}</Button>
           </div>
         </div>

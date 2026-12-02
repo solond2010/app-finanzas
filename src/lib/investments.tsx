@@ -79,6 +79,15 @@ export interface Contribution {
   date: string
 }
 
+/** Aportes que quedan y los que hay que borrar al quitar esas posiciones. */
+export function contributionsAfterRemovingPositions(contributions: Contribution[], positionIds: Iterable<string>): { remaining: Contribution[]; removed: Contribution[] } {
+  const ids = new Set(positionIds)
+  const remaining: Contribution[] = []
+  const removed: Contribution[] = []
+  for (const c of contributions) (ids.has(c.positionId) ? removed : remaining).push(c)
+  return { remaining, removed }
+}
+
 interface ContributionRow {
   id: string
   position_id: string
@@ -612,8 +621,13 @@ export function InvestmentsProvider({ children }: { children: ReactNode }) {
   }
 
   const remove = (id: string) => {
+    const { remaining, removed } = contributionsAfterRemovingPositions(contributions, [id])
+    for (const c of removed) {
+      if (!enqueue({ table: "investment_contributions", keyField: "id", key: c.id, operation: "delete" })) return false
+    }
     if (!enqueue({ table: "investments", keyField: "id", key: id, operation: "delete" })) return false
     persistLocal(positions.filter((x) => x.id !== id))
+    persistContrib(remaining)
     return true
   }
 

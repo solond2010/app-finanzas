@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { mergedPosition, dcaStreak, type Position, type Contribution } from "./investments"
+import { mergedPosition, dcaStreak, contributionsAfterRemovingPositions, type Position, type Contribution } from "./investments"
 
 function position(overrides: Partial<Position> = {}): Position {
   return {
@@ -81,5 +81,17 @@ describe("dcaStreak", () => {
   it("devuelve 0 sin aportes para esa posición", () => {
     expect(dcaStreak([], "pos_1", "monthly", today)).toBe(0)
     expect(dcaStreak([contribution({ positionId: "otra" })], "pos_1", "monthly", today)).toBe(0)
+  })
+})
+describe("contributionsAfterRemovingPositions", () => {
+  it("separa los aportes de las posiciones que se borran", () => {
+    const rows = [
+      contribution({ id: "c1", positionId: "pos_1" }),
+      contribution({ id: "c2", positionId: "pos_2" }),
+      contribution({ id: "c3", positionId: "pos_1" }),
+    ]
+    const { remaining, removed } = contributionsAfterRemovingPositions(rows, ["pos_1"])
+    expect(removed.map((c) => c.id)).toEqual(["c1", "c3"])
+    expect(remaining.map((c) => c.id)).toEqual(["c2"])
   })
 })
