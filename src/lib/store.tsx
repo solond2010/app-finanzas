@@ -8,6 +8,7 @@ import { dbSelect, dbUpsert, dbDeleteIn } from "./db-client"
 import { changedRows, fingerprint, markBatchSaved, planBatches, runBatches, SYNC_BATCH_SIZE, type TxRow } from "./sync-batches"
 import { signedAmount, isInitialTx, isLocalOnlyOpeningTx, collectSaldoDeltas, transactionsForSync, isPendingSaldoDelta, type PendingSaldoDelta } from "./saldo-sync"
 import { reportClientError } from "./report-error-client"
+import { describeSyncFailure } from "./sync-failure-reason"
 import { isSyncNetworkError } from "./sync-offline-notice"
 import { type CurrencyCode, refreshExchangeRates } from "./currency"
 import { buildPreciseNetWorthHistory, hasTransferPair, isTransfer } from "./calculations"
@@ -861,10 +862,17 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         }
         const step = err instanceof FinanceSyncError ? err.step : null
         setFailedSyncStep(step)
-        // Los fallos de sincronización estaban capturados aquí y nunca
-        // llegaban al registro de Administración. Enviar solo la fase, sin
-        // mensaje SQL ni datos financieros, permite localizar el problema.
-        reportClientError(new Error(`Fallo de sincronización financiera en ${step ?? "fase desconocida"}`))
+        // Los fallos de sincronización llegan al registro de Administración con
+        // la fase y, en el detalle, el motivo ya limpio (código HTTP, causa
+        // técnica sin ids ni importes, intento y conexión). El mensaje no cambia
+        // para que sigan agrupándose igual.
+        reportClientError(new Error(`Fallo de sincronización financiera en ${step ?? "fase desconocida"}`), {
+          detail: describeSyncFailure(err, {
+            step,
+            attempt: retryAttemptRef.current + 1,
+            online: typeof navigator === "undefined" ? true : navigator.onLine,
+          }),
+        })
         const delay = RETRY_DELAYS[Math.min(retryAttemptRef.current, RETRY_DELAYS.length - 1)]
         retryAttemptRef.current++
         retryTimeoutRef.current = setTimeout(() => attemptSyncRef.current(), delay)

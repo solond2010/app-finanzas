@@ -7,12 +7,15 @@ const seen = new Set<string>()
 let sent = 0
 const MAX_PER_PAGE = 5
 
-export function reportClientError(error: unknown, extra?: { digest?: string }) {
+/** `detail`: texto técnico ya limpio (p. ej. el motivo de un fallo de sincronización); se guarda en la columna «stack». */
+export function reportClientError(error: unknown, extra?: { digest?: string; detail?: string }) {
   if (typeof window === "undefined") return
   const err = error instanceof Error ? error : new Error(typeof error === "string" ? error : "Error desconocido")
   const message = err.message || "Error sin mensaje"
   if (isIgnorableClientError(message) || isIgnorableClientError(err.stack ?? "")) return
-  const key = message.slice(0, 200)
+  const detail = extra?.detail?.trim() || null
+  if (detail && isIgnorableClientError(detail)) return
+  const key = detail ? `${message.slice(0, 200)}|${detail.slice(0, 200)}` : message.slice(0, 200)
   if (seen.has(key) || sent >= MAX_PER_PAGE) return
   seen.add(key)
   sent += 1
@@ -23,7 +26,7 @@ export function reportClientError(error: unknown, extra?: { digest?: string }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         message,
-        stack: err.stack ?? null,
+        stack: detail ?? err.stack ?? null,
         digest: extra?.digest ?? (err as Error & { digest?: string }).digest ?? null,
         route: window.location.pathname,
       }),

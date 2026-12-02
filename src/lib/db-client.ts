@@ -6,6 +6,14 @@
 // /api/settings y /api/storage, protegidas por la misma cookie de sesión que
 // ya usa el middleware de la app.
 
+/** Fallo de una petición a /api/data: conserva el código HTTP para el registro de errores. */
+export class DbRequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message)
+    this.name = "DbRequestError"
+  }
+}
+
 async function parseJson(res: Response) {
   try {
     return await res.json()
@@ -37,7 +45,7 @@ export async function dbUpsert(table: string, rows: unknown[], extra?: { preserv
   })
   if (!res.ok) {
     const body = await parseJson(res)
-    throw new Error(body?.error ?? `Fallo al guardar en ${table}`)
+    throw new DbRequestError(body?.error ?? `Fallo al guardar en ${table}`, res.status)
   }
 }
 
@@ -49,7 +57,7 @@ export async function dbDeleteEq(table: string, column: string, value: string): 
   })
   if (!res.ok) {
     const body = await parseJson(res)
-    throw new Error(body?.error ?? `Fallo al borrar en ${table}`)
+    throw new DbRequestError(body?.error ?? `Fallo al borrar en ${table}`, res.status)
   }
 }
 
@@ -61,7 +69,7 @@ export async function dbDeleteIn(table: string, ids: string[]): Promise<void> {
   })
   if (!res.ok) {
     const body = await parseJson(res)
-    throw new Error(body?.error ?? `Fallo al borrar en ${table}`)
+    throw new DbRequestError(body?.error ?? `Fallo al borrar en ${table}`, res.status)
   }
 }
 
