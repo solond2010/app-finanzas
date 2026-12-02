@@ -15,7 +15,6 @@ describe("textos públicos del MCP", () => {
     const grok = MCP_OAUTH_CONNECTOR_STEPS[2].text
     expect(grok).toContain("https://www.migarra.app/api/mcp")
     expect(grok).toContain("Añadir un conector personalizado")
-    expect(grok).toMatch(/documentación de Grok Bot/)
     expect(grok.toLowerCase()).not.toMatch(/moha|mohamed|amin/)
   })
 

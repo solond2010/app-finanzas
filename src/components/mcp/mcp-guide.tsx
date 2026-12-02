@@ -2,7 +2,7 @@ import type { ComponentType } from "react"
 import Link from "next/link"
 import { ChatCircleText, Plugs, ShieldCheck } from "@phosphor-icons/react/dist/ssr"
 import { GarraMark } from "@/components/brand/garra-logo"
-import { GROK_BOT_CONNECTOR_NOTE, GROK_BOT_CONNECTOR_TEXT, MCP_ENDPOINT_URL } from "@/lib/mcp/public"
+import { GROK_BOT_CONNECTOR_TEXT, MCP_ENDPOINT_URL } from "@/lib/mcp/public"
 import { CopyMcpUrlButton } from "@/components/mcp/copy-mcp-url-button"
 
 const BTN = "inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition-[filter,transform] active:scale-[0.98]"
@@ -90,7 +90,6 @@ export function McpGuide({ proHref }: { proHref: string }) {
           })}
         </ol>
 
-        {/* PASOS POR CONFIRMAR (Grok Bot): ver GROK_BOT_CONNECTOR_TEXT en lib/mcp/public.ts. */}
         <section className="mt-4 rounded-[18px] border border-[#232B36] bg-[#151B23] p-5" aria-label="Otros chats">
           <h2 className="text-lg font-bold leading-tight">También en Claude.ai y Grok Bot</h2>
           <p className="mt-2 text-[15px] leading-6 text-[#8C96A3]">
@@ -99,7 +98,6 @@ export function McpGuide({ proHref }: { proHref: string }) {
           <p className="mt-2 text-[15px] leading-6 text-[#8C96A3]">
             <strong className="font-semibold text-[#C3CAD3]">Grok Bot:</strong> {GROK_BOT_CONNECTOR_TEXT}
           </p>
-          <p className="mt-2 text-[13px] leading-5 text-[#8C96A3]">{GROK_BOT_CONNECTOR_NOTE}</p>
         </section>
 
         <section className="my-8 rounded-[24px] border border-[#F5A52433] bg-gradient-to-br from-[#1A1610] to-[#151B23] px-5 py-10 text-center">

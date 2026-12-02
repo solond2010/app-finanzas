@@ -27,7 +27,6 @@ describe("guía pública /mcp", () => {
     expect(html).toContain("Grok Bot")
     expect(html).toContain("Conectar apps")
     expect(html).toContain("Remote HTTPS")
-    expect(html).toContain("Pasos según la documentación de Grok Bot")
     expect(html).toContain("/ayuda")
     expect(html).toContain(">Ayuda</a>")
     expect(html).not.toContain("Ajustes")
