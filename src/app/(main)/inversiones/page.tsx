@@ -22,7 +22,7 @@ import { chartSeries } from "@/lib/net-worth-chart"
 import { usePrivacy } from "@/lib/privacy"
 import { convertToEur, type CurrencyCode } from "@/lib/currency"
 import { localDateKey } from "@/lib/date-utils"
-import { AlertTriangle, ChartPieSlice, ChatText, HandCoins, PiggyBank, Plus, Repeat, TrendingUp } from "@/components/icons"
+import { AlertTriangle, ChartPieSlice, ChatText, ChevronDown, HandCoins, PiggyBank, Plus, Repeat, TrendingUp } from "@/components/icons"
 import { AccountLogo } from "@/components/dashboard/account-logo"
 import { CompanyLogo } from "@/components/investments/company-logo"
 import { openFeedbackDialog } from "@/components/feedback/feedback-dialog"
@@ -261,16 +261,11 @@ export default function InversionesPage() {
           {view.capital > 0 && <p className="mt-3 text-[11px] leading-4 text-muted-foreground/80">En Cuentas figuran <Sensitive className="tabular-nums">{money(view.capital)}</Sensitive>: es el saldo que apuntaste y no cambia con el mercado.</p>}
         </div>
 
-        {hasPositions && <div className="grid min-w-0 grid-cols-2 gap-4 lg:grid-cols-1">
+        {hasPositions && <div className="grid min-w-0 gap-4">
           <div className={CARD}>
             <p className="page-section-label flex items-center gap-1.5"><PiggyBank className="size-4 text-primary" />Ganancia</p>
             <p className={cn("mt-1 text-xl font-bold tabular-nums sm:text-2xl", tone(view.gain))}><Sensitive>{signed(view.gain)}</Sensitive></p>
             <p className="mt-0.5 text-xs text-muted-foreground">{view.gainPct === null ? "Añade posiciones para verla" : `${pct(view.gainPct)} en posiciones con cotización`}</p>
-          </div>
-          <div className={CARD}>
-            <p className="page-section-label flex items-center gap-1.5"><Repeat className="size-4 text-primary" />Aportas al mes</p>
-            <p className="mt-1 text-xl font-bold tabular-nums text-primary sm:text-2xl"><Sensitive>{money(view.monthlyPlan)}</Sensitive></p>
-            <p className="mt-0.5 text-xs text-muted-foreground">{view.monthlyPlan > 0 ? "Con tus aportaciones periódicas" : "Sin aportación periódica"}</p>
           </div>
         </div>}
       </section>
@@ -294,7 +289,7 @@ export default function InversionesPage() {
         </section>
       )}
 
-      <section className={cn("grid items-start gap-4", hasPositions && "lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]")}>
+      <section className="grid items-start gap-4">
         <div className={cn("grid min-w-0 gap-4", !hasPositions && "md:grid-cols-2")}>
           {view.accounts.map((a) => {
             const share = a.marketValue > 0 ? Math.min(100, (a.positionsValue / a.marketValue) * 100) : 0
@@ -342,42 +337,6 @@ export default function InversionesPage() {
           )}
         </div>
 
-        {hasPositions && <div className="grid min-w-0 gap-4">
-          <div className={CARD}>
-            <p className="text-sm font-semibold text-foreground">Reparto por tipo</p>
-            <div className="mt-3 flex items-center gap-5">
-              <svg viewBox="0 0 42 42" className="size-28 shrink-0" role="img" aria-label="Reparto del total por tipo de activo">
-                <circle cx="21" cy="21" r="15.915" fill="none" stroke="var(--muted)" strokeWidth="6" />
-                {ring.map((a) => <circle key={a.key} cx="21" cy="21" r="15.915" fill="none" stroke={CLASS_COLORS[a.key]} strokeWidth="6" strokeDasharray={`${a.pct} ${100 - a.pct}`} strokeDashoffset={a.offset} />)}
-              </svg>
-              <ul className="min-w-0 space-y-1.5 text-sm">
-                {view.allocation.map((a) => (
-                  <li key={a.key} className="flex items-center gap-2">
-                    <span className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: CLASS_COLORS[a.key] }} aria-hidden />
-                    <span className="min-w-0 truncate text-foreground">{a.label}</span>
-                    <span className="tabular-nums text-muted-foreground">{Math.round(a.pct)} %</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-          <div className={CARD}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-sm font-semibold text-foreground">Aportaciones a posiciones</p>
-              <p className="text-xs text-muted-foreground">12 meses · <Sensitive className="tabular-nums">{money(year12)}</Sensitive></p>
-            </div>
-            <div className="mt-3 flex h-24 items-end gap-1.5" role="img" aria-label="Aportaciones de los últimos 12 meses">
-              {view.months.map((m) => (
-                <div key={m.key} className="flex h-full flex-1 items-end" title={`${MONTHS[Number(m.key.slice(5)) - 1]}: ${money(m.amount)}`}>
-                  <div className={cn("w-full rounded-t-[5px] rounded-b-[2px]", m.amount > 0 ? "bg-primary/75" : "bg-muted")} style={{ height: m.amount > 0 ? `${Math.max(6, (m.amount / maxMonth) * 100)}%` : "4px" }} />
-                </div>
-              ))}
-            </div>
-            <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground">
-              {view.months.filter((_, i) => i % 3 === 0 || i === 11).map((m) => <span key={m.key}>{MONTHS[Number(m.key.slice(5)) - 1]}</span>)}
-            </div>
-          </div>
-        </div>}
       </section>
       {history.rows.length > 0 && (
         <section className={CARD} aria-label="Ventas">
@@ -404,6 +363,54 @@ export default function InversionesPage() {
             ))}
           </ul>
         </section>
+      )}
+      {hasPositions && (
+        <details className="group min-w-0 rounded-2xl border border-border/80 bg-card" aria-label="Avanzado">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:px-5 [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-foreground">Avanzado</span>
+              <span className="block text-xs text-muted-foreground">Reparto por tipo, aportaciones y plan mensual</span>
+            </span>
+            <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" aria-hidden />
+          </summary>
+          <div className="grid min-w-0 gap-4 border-t border-border/60 p-3 sm:p-5 md:grid-cols-2">
+              <div className={CARD}>
+                <p className="text-sm font-semibold text-foreground">Reparto por tipo</p>
+                <div className="mt-3 flex items-center gap-3 sm:gap-5">
+                  <svg viewBox="0 0 42 42" className="size-24 shrink-0 sm:size-28" role="img" aria-label="Reparto del total por tipo de activo">
+                    <circle cx="21" cy="21" r="15.915" fill="none" stroke="var(--muted)" strokeWidth="6" />
+                    {ring.map((a) => <circle key={a.key} cx="21" cy="21" r="15.915" fill="none" stroke={CLASS_COLORS[a.key]} strokeWidth="6" strokeDasharray={`${a.pct} ${100 - a.pct}`} strokeDashoffset={a.offset} />)}
+                  </svg>
+                  <ul className="min-w-0 space-y-1.5 text-sm">
+                    {view.allocation.map((a) => (
+                      <li key={a.key} className="flex items-center gap-2">
+                        <span className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: CLASS_COLORS[a.key] }} aria-hidden />
+                        <span className="min-w-0 truncate text-foreground">{a.label}</span>
+                        <span className="tabular-nums text-muted-foreground">{Math.round(a.pct)} %</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <div className={CARD}>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="text-sm font-semibold text-foreground">Aportaciones a posiciones</p>
+                  <p className="text-xs text-muted-foreground">12 meses · <Sensitive className="tabular-nums">{money(year12)}</Sensitive></p>
+                </div>
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><Repeat className="size-3.5 text-primary" aria-hidden />Plan mensual: <Sensitive className="tabular-nums">{money(view.monthlyPlan)}</Sensitive>{view.monthlyPlan > 0 ? " con tus aportaciones periódicas" : " (sin aportación periódica)"}</p>
+                <div className="mt-3 flex h-24 items-end gap-1.5" role="img" aria-label="Aportaciones de los últimos 12 meses">
+                  {view.months.map((m) => (
+                    <div key={m.key} className="flex h-full flex-1 items-end" title={`${MONTHS[Number(m.key.slice(5)) - 1]}: ${money(m.amount)}`}>
+                      <div className={cn("w-full rounded-t-[5px] rounded-b-[2px]", m.amount > 0 ? "bg-primary/75" : "bg-muted")} style={{ height: m.amount > 0 ? `${Math.max(6, (m.amount / maxMonth) * 100)}%` : "4px" }} />
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground">
+                  {view.months.filter((_, i) => i % 3 === 0 || i === 11).map((m) => <span key={m.key}>{MONTHS[Number(m.key.slice(5)) - 1]}</span>)}
+                </div>
+              </div>
+          </div>
+        </details>
       )}
       </PaywallPreview>
       {!locked && dialogEl}
