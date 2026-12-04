@@ -55,6 +55,7 @@ import { ShareMonthButton } from "@/components/billing/share-month-button"
 import { PaywallDialog } from "@/components/billing/paywall-preview"
 import { usePlan } from "@/lib/billing/use-plan"
 import { importantTodayKinds, PACE_BANNER_SETTING } from "@/lib/dashboard-banners"
+import { importantTodayItemKey } from "@/lib/important-today-dismiss"
 import { useDismissForMonth } from "@/lib/use-dismiss-for-month"
 
 const CARD = "rounded-2xl border border-border/80 bg-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_6px_18px_-10px_rgba(0,0,0,0.08)] sm:p-6"
@@ -960,13 +961,13 @@ function DashboardInner() {
     if (kinds.includes("fijo") && nextFixed) {
       const days = Math.abs(nextFixed.overdueDays)
       const date = parseLocalDate(nextFixed.nextDate).toLocaleDateString("es-ES", { weekday: "long", day: "numeric" })
-      out.push({ key: "fijo", kind: "fijo", eyebrow: "Próximo gasto fijo", title: <>{nextFixed.descripcion || nextFixed.categoria} · <Sensitive>{formatMoney(nextFixed.monto, currencyByAccount.get(nextFixed.cuenta_id) ?? "EUR")}</Sensitive></>, detail: `Toca ${days === 0 ? "hoy" : `el ${date}`}. Revisa que haya saldo en ${accountName(nextFixed.cuenta_id)}.`, href: "/agenda", cta: "Ver gastos fijos", meta: days === 0 ? "hoy" : `en ${days} ${days === 1 ? "día" : "días"}` })
+      out.push({ key: importantTodayItemKey("fijo", { id: nextFixed.sourceTransactionId || nextFixed.key, date: nextFixed.nextDate }), kind: "fijo", eyebrow: "Próximo gasto fijo", title: <>{nextFixed.descripcion || nextFixed.categoria} · <Sensitive>{formatMoney(nextFixed.monto, currencyByAccount.get(nextFixed.cuenta_id) ?? "EUR")}</Sensitive></>, detail: `Toca ${days === 0 ? "hoy" : `el ${date}`}. Revisa que haya saldo en ${accountName(nextFixed.cuenta_id)}.`, href: "/agenda", cta: "Ver gastos fijos", meta: days === 0 ? "hoy" : `en ${days} ${days === 1 ? "día" : "días"}` })
     }
     if (kinds.includes("dispara")) {
       if (unusualSpend) {
-        out.push({ key: "dispara", kind: "dispara", eyebrow: "Se está disparando", title: <>{unusualSpend.category}: <Sensitive>{formatMoney(unusualSpend.current, "EUR")}</Sensitive></>, detail: <>Tu media reciente es <Sensitive>{formatMoney(unusualSpend.average, "EUR")}</Sensitive>. Aviso orientativo: supera la media al menos un 50 % y 100 €.</>, href: `/transactions?tipo=gasto&categoria=${encodeURIComponent(unusualSpend.category)}&mes=${selectedMonth}`, cta: "Ver movimientos", meta: `+${Math.round((unusualSpend.current / unusualSpend.average - 1) * 100)} %` })
+        out.push({ key: importantTodayItemKey("dispara", { variant: "unusual", category: unusualSpend.category, month: selectedMonth }), kind: "dispara", eyebrow: "Se está disparando", title: <>{unusualSpend.category}: <Sensitive>{formatMoney(unusualSpend.current, "EUR")}</Sensitive></>, detail: <>Tu media reciente es <Sensitive>{formatMoney(unusualSpend.average, "EUR")}</Sensitive>. Aviso orientativo: supera la media al menos un 50 % y 100 €.</>, href: `/transactions?tipo=gasto&categoria=${encodeURIComponent(unusualSpend.category)}&mes=${selectedMonth}`, cta: "Ver movimientos", meta: `+${Math.round((unusualSpend.current / unusualSpend.average - 1) * 100)} %` })
       } else if (tight) {
-        out.push({ key: "dispara", kind: "dispara", eyebrow: "Presupuesto a revisar", title: <>{tight.categoria}: <Sensitive>{formatMoney(tight.gastado, "EUR")}</Sensitive> de <Sensitive>{formatMoney(tight.limite, "EUR")}</Sensitive></>, detail: tight.gastado > tight.limite ? "Ya has pasado el límite de este mes." : "Estás cerca del límite de este mes.", href: `/transactions?tipo=gasto&categoria=${encodeURIComponent(tight.categoria)}&mes=${selectedMonth}`, cta: "Revisar", meta: `${Math.round((tight.gastado / tight.limite) * 100)} %` })
+        out.push({ key: importantTodayItemKey("dispara", { variant: "budget", category: tight.categoria, month: selectedMonth }), kind: "dispara", eyebrow: "Presupuesto a revisar", title: <>{tight.categoria}: <Sensitive>{formatMoney(tight.gastado, "EUR")}</Sensitive> de <Sensitive>{formatMoney(tight.limite, "EUR")}</Sensitive></>, detail: tight.gastado > tight.limite ? "Ya has pasado el límite de este mes." : "Estás cerca del límite de este mes.", href: `/transactions?tipo=gasto&categoria=${encodeURIComponent(tight.categoria)}&mes=${selectedMonth}`, cta: "Revisar", meta: `${Math.round((tight.gastado / tight.limite) * 100)} %` })
       }
     }
     return out

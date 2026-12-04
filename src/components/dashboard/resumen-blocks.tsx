@@ -2,7 +2,8 @@
 
 import Link from "next/link"
 import { useState, type ReactNode } from "react"
-import { ArrowRight, CalendarClock, ChartPieSlice, Flame, HandCoins, PiggyBank, Receipt, Scales, Target, TrendingDown, TrendingUp, Wallet } from "@/components/icons"
+import { useDismissedImportantToday } from "@/lib/use-dismiss-important-today"
+import { ArrowRight, CalendarClock, ChartPieSlice, Flame, HandCoins, PiggyBank, Receipt, Scales, Target, TrendingDown, TrendingUp, Wallet, X } from "@/components/icons"
 import { Sensitive } from "@/components/shared/sensitive"
 import { formatMoney } from "@/lib/currency"
 import { cn } from "@/lib/utils"
@@ -179,21 +180,30 @@ const KIND = {
   paso: { icon: Target, color: "var(--accent-green)" },
 }
 export function ImportantToday({ items }: { items: Insight[] }) {
+  const { visible, dismiss, ready } = useDismissedImportantToday(items)
   const [open, setOpen] = useState<string | null>(null)
-  if (items.length === 0) return null
+  if (!ready || visible.length === 0) return null
   return (
     <section aria-label="Lo importante hoy">
       <div className="mb-2.5 flex items-baseline justify-between px-0.5">
         <h2 className="text-base font-semibold text-foreground">Lo importante hoy</h2>
-        <span className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? "aviso" : "avisos"}</span>
+        <span className="text-xs text-muted-foreground">{visible.length} {visible.length === 1 ? "aviso" : "avisos"}</span>
       </div>
-      <div className={cn("grid gap-2.5 sm:gap-3", items.length >= 3 ? "md:grid-cols-3" : items.length === 2 ? "md:grid-cols-2" : "")}>
-          {items.map((it) => {
+      <div className={cn("grid gap-2.5 sm:gap-3", visible.length >= 3 ? "md:grid-cols-3" : visible.length === 2 ? "md:grid-cols-2" : "")}>
+          {visible.map((it) => {
             const K = KIND[it.kind]
             const isOpen = open === it.key
             return (
-              <div key={it.key} className={cn(TILE, "flex min-w-0 flex-col gap-2.5 p-4")}>
-                <button type="button" onClick={() => setOpen(isOpen ? null : it.key)} aria-expanded={isOpen} className="flex min-w-0 flex-col gap-2.5 text-left">
+              <div key={it.key} className={cn(TILE, "relative flex min-w-0 flex-col gap-2.5 p-4")}>
+                <button
+                  type="button"
+                  onClick={() => dismiss(it.key)}
+                  aria-label="Descartar aviso"
+                  className="absolute top-2 right-2 flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <X className="size-4" />
+                </button>
+                <button type="button" onClick={() => setOpen(isOpen ? null : it.key)} aria-expanded={isOpen} className="flex min-w-0 flex-col gap-2.5 pr-8 text-left">
                   <span className="flex items-center gap-2.5">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-xl" style={{ color: K.color, background: `color-mix(in oklch, ${K.color}, transparent 86%)` }}><K.icon className="size-[18px]" /></span>
                     <span className="page-section-label">{it.eyebrow}</span>
