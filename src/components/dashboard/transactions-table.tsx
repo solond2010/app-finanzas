@@ -47,6 +47,7 @@ import { AccountDot } from "@/components/dashboard/account-dot"
 import { MonthGrid, PeriodDivider, PeriodOption, PeriodPopover } from "@/components/ui/period-popover"
 import { CategoryIcon } from "@/components/icons/category-icon"
 import { StoreField } from "@/components/transactions/store-field"
+import { TransactionDetailDialog } from "@/components/transactions/transaction-detail-dialog"
 import { isSupermarketCategory, rememberedStores, resolvedStoreForCategory, storeLabelForList, transactionStore } from "@/lib/supermarket"
 
 // Estilo del chip de categoría a partir del color REAL de la categoría (el
@@ -399,6 +400,7 @@ export function TransactionsTable({
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest")
   const [page, setPage] = useState(0)
   const [editingTxn, setEditingTxn] = useState<Transaction | null>(null)
+  const [detailTxn, setDetailTxn] = useState<Transaction | null>(null)
   const [editingCell, setEditingCell] = useState<{ id: string; field: EditField } | null>(null)
   // «Nuevo movimiento» abre siempre el mismo diálogo que Inicio, la barra
   // lateral y el botón + del móvil (Gasto/Ingreso/Traspaso). Desde el detalle
@@ -940,8 +942,9 @@ export function TransactionsTable({
                     return (
                       <TableRow
                         key={t.id}
-                        className={cn("group stagger-fade-fast transition-colors hover:bg-muted/40", transfer && "bg-violet-500/[0.03]", selectedIds.has(t.id) && "bg-primary/[0.05]")}
+                        className={cn("group stagger-fade-fast cursor-pointer transition-colors hover:bg-muted/40", transfer && "bg-violet-500/[0.03]", selectedIds.has(t.id) && "bg-primary/[0.05]")}
                         style={{ animationDelay: `${rowDelay.get(t.id) ?? 0}ms` }}
+                        onClick={() => setDetailTxn(t)}
                       >
                         <TableCell>
                           {/* Atenuado en reposo para no llenar la tabla de
@@ -954,6 +957,7 @@ export function TransactionsTable({
                             checked={selectedIds.has(t.id)}
                             disabled={systemAdjustment}
                             title={systemAdjustment ? "Los ajustes de saldo son de solo lectura" : undefined}
+                            onClick={(e) => e.stopPropagation()}
                             onChange={() => toggleSelected(t.id)}
                           />
                         </TableCell>
@@ -961,7 +965,7 @@ export function TransactionsTable({
                           {isEditing("fecha") ? (
                             <InlineEditInput type="date" defaultValue={t.fecha} onDone={(ok, v) => handleInlineDone(t, "fecha", ok, v)} />
                           ) : (
-                            <button disabled={systemAdjustment} title={systemAdjustment ? "Ajuste de saldo de solo lectura" : undefined} onClick={() => setEditingCell({ id: t.id, field: "fecha" })} className="cursor-text rounded px-1 py-0.5 -mx-1 hover:bg-muted/60" aria-label="Editar fecha">
+                            <button type="button" onClick={() => setDetailTxn(t)} className="rounded px-1 py-0.5 -mx-1 text-left hover:bg-muted/60" aria-label={`Ver detalle de ${t.descripcion || t.categoria}`}>
                               {parseLocalDate(t.fecha).toLocaleDateString("es-ES", { day: "2-digit", month: "short" })}
                             </button>
                           )}
@@ -970,7 +974,7 @@ export function TransactionsTable({
                           {isEditing("descripcion") ? (
                             <InlineEditInput defaultValue={t.descripcion} onDone={(ok, v) => handleInlineDone(t, "descripcion", ok, v)} />
                           ) : (
-                            <button disabled={systemAdjustment} title={systemAdjustment ? "Ajuste de saldo de solo lectura" : undefined} onClick={() => setEditingCell({ id: t.id, field: "descripcion" })} className="flex w-full items-center gap-2 rounded px-1 py-0.5 -mx-1 text-left hover:bg-muted/60" aria-label="Editar descripción">
+                            <button type="button" onClick={() => setDetailTxn(t)} className="flex w-full items-center gap-2 rounded px-1 py-0.5 -mx-1 text-left hover:bg-muted/60" aria-label={`Ver detalle de ${t.descripcion || t.categoria}`}>
                               <CategoryIcon name={t.categoria} color={catHex} />
                               <span className="min-w-0 flex-1">
                                 <span className="block truncate font-medium">{t.descripcion || t.categoria}</span>
@@ -985,13 +989,14 @@ export function TransactionsTable({
                             <InlineEditSelect defaultValue={t.categoria} options={categoryOptions} onDone={(ok, v) => handleInlineDone(t, "categoria", ok, v)} />
                           ) : (
                             <button
-                              disabled={systemAdjustment} title={systemAdjustment ? "Ajuste de saldo de solo lectura" : undefined} onClick={() => setEditingCell({ id: t.id, field: "categoria" })}
+                              type="button"
+                              onClick={() => setDetailTxn(t)}
                               className={cn(
                                 "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium",
                                 !chipStyle && "bg-muted/60 text-muted-foreground ring-1 ring-inset ring-border/20"
                               )}
                               style={chipStyle}
-                              aria-label="Editar categoría"
+                              aria-label={`Ver categoría de ${t.descripcion || t.categoria}`}
                             >
                               {t.categoria}
                             </button>
@@ -1029,7 +1034,7 @@ export function TransactionsTable({
                             {isEditing("monto") ? (
                               <InlineEditInput type="number" defaultValue={String(t.monto)} onDone={(ok, v) => handleInlineDone(t, "monto", ok, v)} />
                             ) : (
-                              <button disabled={systemAdjustment} title={systemAdjustment ? "Ajuste de saldo de solo lectura" : undefined} onClick={() => setEditingCell({ id: t.id, field: "monto" })} className="rounded px-1 py-0.5 -mx-1 hover:bg-muted/60" aria-label="Editar monto">
+                              <button type="button" onClick={() => setDetailTxn(t)} className="rounded px-1 py-0.5 -mx-1 hover:bg-muted/60" aria-label={`Ver importe de ${t.descripcion || t.categoria}`}>
                                 <Sensitive>{(t.tipo === "ingreso" ? t.monto : -t.monto) >= 0 ? "+" : "−"}{formatMoney(Math.abs(t.monto), account?.currency ?? "EUR")}</Sensitive>
                               </button>
                             )}
@@ -1046,7 +1051,7 @@ export function TransactionsTable({
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="flex gap-0.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                          <div className="flex gap-0.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
                             <button disabled={systemAdjustment} title={systemAdjustment ? "Ajuste de saldo de solo lectura" : undefined} onClick={() => setEditingTxn(t)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-all active:scale-90" aria-label="Editar movimiento">
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
@@ -1088,7 +1093,7 @@ export function TransactionsTable({
                   const systemAdjustment = isInitialBalanceTransaction(t.id)
                   const positive = t.tipo === "ingreso" && !transfer
                   return (
-                    <article key={t.id} className={cn("rounded-2xl border border-border bg-card p-3.5 shadow-sm", transfer && "border-violet-500/20 bg-violet-500/[0.025]", selectedIds.has(t.id) && "ring-1 ring-primary/30")}>
+                    <article key={t.id} className={cn("cursor-pointer rounded-2xl border border-border bg-card p-3.5 shadow-sm", transfer && "border-violet-500/20 bg-violet-500/[0.025]", selectedIds.has(t.id) && "ring-1 ring-primary/30")} onClick={() => setDetailTxn(t)}>
                       <div className="flex items-start gap-3">
                         <input
                           type="checkbox"
@@ -1096,6 +1101,7 @@ export function TransactionsTable({
                           aria-label={`Seleccionar ${t.descripcion || t.categoria}`}
                           checked={selectedIds.has(t.id)}
                           disabled={systemAdjustment}
+                          onClick={(e) => e.stopPropagation()}
                           onChange={() => toggleSelected(t.id)}
                         />
                         <CategoryIcon name={t.categoria} color={category?.color} className="mt-0.5 size-5" />
@@ -1114,7 +1120,7 @@ export function TransactionsTable({
                             <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", transfer ? "bg-violet-500/10 text-violet-500" : positive ? "bg-emerald-500/10 text-emerald-500" : systemAdjustment ? "bg-muted text-muted-foreground" : "bg-red-500/10 text-red-500")}>
                               {systemAdjustment ? "Ajuste" : transfer ? "Traspaso" : positive ? "Ingreso" : "Gasto"}
                             </span>
-                              <div className="flex items-center gap-1">
+                              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                                 {!transfer && !systemAdjustment && <button type="button" onClick={() => duplicateTransaction(t)} className="inline-flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary" aria-label={`Duplicar ${t.descripcion || t.categoria} para hoy`} title="Duplicar para hoy"><Copy className="size-4" /><span className="sr-only">Duplicar para hoy</span></button>}
                                 <button type="button" disabled={systemAdjustment} onClick={() => setEditingTxn(t)} className="inline-flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40" aria-label={`Editar ${t.descripcion || t.categoria}`} title="Editar">
                                 <Pencil className="size-4" /><span className="sr-only">Editar</span>
@@ -1169,7 +1175,7 @@ export function TransactionsTable({
                     const systemAdjustment = isInitialBalanceTransaction(t.id)
                     const positive = t.tipo === "ingreso" && !transfer
                     return (
-                      <article key={t.id} className={cn("rounded-2xl border border-border bg-card p-3.5 shadow-sm", transfer && "border-violet-500/20 bg-violet-500/[0.025]", selectedIds.has(t.id) && "ring-1 ring-primary/30")}>
+                      <article key={t.id} className={cn("cursor-pointer rounded-2xl border border-border bg-card p-3.5 shadow-sm", transfer && "border-violet-500/20 bg-violet-500/[0.025]", selectedIds.has(t.id) && "ring-1 ring-primary/30")} onClick={() => setDetailTxn(t)}>
                         <div className="flex items-start gap-3">
                           <CategoryIcon name={t.categoria} color={category?.color} className="mt-0.5 size-5" />
                           <div className="min-w-0 flex-1">
@@ -1182,7 +1188,7 @@ export function TransactionsTable({
                             </div>
                             <div className="mt-3 flex items-center justify-between gap-3">
                               <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", transfer ? "bg-violet-500/10 text-violet-500" : positive ? "bg-emerald-500/10 text-emerald-500" : systemAdjustment ? "bg-muted text-muted-foreground" : "bg-red-500/10 text-red-500")}>{systemAdjustment ? "Ajuste" : transfer ? "Traspaso" : positive ? "Ingreso" : "Gasto"}</span>
-                              <div className="flex items-center gap-1">
+                              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                                 {!transfer && !systemAdjustment && <button type="button" onClick={() => duplicateTransaction(t)} className="inline-flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary" aria-label={`Duplicar ${t.descripcion || t.categoria} para hoy`} title="Duplicar para hoy"><Copy className="size-4" /><span className="sr-only">Duplicar para hoy</span></button>}
                                 <button type="button" disabled={systemAdjustment} onClick={() => setEditingTxn(t)} className="inline-flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40" aria-label={`Editar ${t.descripcion || t.categoria}`} title="Editar"><Pencil className="size-4" /><span className="sr-only">Editar</span></button>
                                 <button type="button" disabled={systemAdjustment} onClick={() => setDeleteConfirm(t)} className="inline-flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-red-500/10 hover:text-red-500 disabled:opacity-40" aria-label={`Eliminar ${t.descripcion || t.categoria}`} title="Eliminar"><Trash2 className="size-4" /><span className="sr-only">Eliminar</span></button>
@@ -1240,6 +1246,17 @@ export function TransactionsTable({
         )}
       </CardContent>
 
+      <TransactionDetailDialog
+        transaction={detailTxn}
+        transactions={state.transactions}
+        accounts={state.accounts}
+        categories={state.categories}
+        open={detailTxn !== null}
+        onOpenChange={(open) => { if (!open) setDetailTxn(null) }}
+        onEdit={(tx) => { setDetailTxn(null); setEditingTxn(tx) }}
+        onDuplicate={(tx) => { duplicateTransaction(tx); setDetailTxn(null) }}
+        onDelete={(tx) => { setDeleteConfirm(tx) }}
+      />
       <Dialog open={editingTxn !== null} onOpenChange={(open) => { if (!open) setEditingTxn(null) }}>
         <DialogContent>
           <DialogHeader>
