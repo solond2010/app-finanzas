@@ -55,6 +55,12 @@ export function matchBank(banco: string | undefined): Bank | null {
   return BANKS.find((b) => (b.prefix ? slug.startsWith(b.match) : slug.includes(b.match))) ?? null
 }
 
+/** Nombre libre, no de la lista. El vacío no cuenta como «Otro». */
+export function isCustomBank(banco: string | null | undefined): boolean {
+  const name = banco?.trim() ?? ""
+  return name.length > 0 && !matchBank(name)
+}
+
 const AVATAR_COLORS = ["#F5A524", "#2BD9A0", "#5B9BFF", "#B07CFF", "#FF6B5B", "#22C3E6", "#F27BB5"]
 
 /** Avatar con la inicial para bancos sin logo conocido. */

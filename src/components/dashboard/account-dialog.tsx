@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { CURRENCY_OPTIONS, currencySymbol } from "@/lib/currency"
-import { BANKS, BankInitial, bankSlug, matchBank } from "@/components/dashboard/account-logo"
+import { BANKS, BankInitial, bankSlug, isCustomBank, matchBank } from "@/components/dashboard/account-logo"
 import { useToast } from "@/components/ui/toast"
 import { Upload, X, AlertCircle, Check, Palette } from "@/components/icons"
 import { parseAmount } from "@/lib/validation"
@@ -56,6 +56,7 @@ export function AccountDialog({
   const [color, setColor] = useState(account ? accountColor(account) : COLORS[0])
   const [logoUrl, setLogoUrl] = useState(account?.logoUrl ?? "")
   const [bankQuery, setBankQuery] = useState("")
+  const [customBank, setCustomBank] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState("")
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -76,6 +77,8 @@ export function AccountDialog({
       setNombre(account?.nombre ?? "")
       setTipo(account?.tipo ?? defaultTipo ?? "efectivo")
       setBanco(account?.banco ?? "")
+      setBankQuery("")
+      setCustomBank(isCustomBank(account?.banco))
       setSaldo(String(account?.saldo ?? 0))
       setCurrency(account?.currency ?? "EUR")
       setObjetivo(String(account?.objetivo ?? ""))
@@ -208,14 +211,14 @@ export function AccountDialog({
             <div className="space-y-1.5 sm:col-span-2">
               <label className="text-xs text-muted-foreground">Banco</label>
               <Input value={bankQuery} onChange={(e) => setBankQuery(e.target.value)} placeholder="Buscar banco o bróker…" aria-label="Buscar banco" className="mb-2" />
-              <div className="flex max-h-44 flex-wrap gap-2 overflow-y-auto">
+              <div className="flex max-h-64 content-start flex-wrap gap-2 overflow-y-auto overscroll-contain pr-1 sm:max-h-72 [scrollbar-gutter:stable]">
                 {BANKS.filter((b) => !bankQuery.trim() || bankSlug(b.name).includes(bankSlug(bankQuery))).map((b) => {
                   const active = matchBank(banco)?.match === b.match
                   return (
                     <button
                       key={b.match}
                       type="button"
-                      onClick={() => setBanco(b.name)}
+                      onClick={() => { setBanco(b.name); setCustomBank(false) }}
                       className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${active ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"}`}
                     >
                       <span className="flex h-5 w-5 items-center justify-center overflow-hidden rounded bg-white">
@@ -228,14 +231,14 @@ export function AccountDialog({
                 })}
                 <button
                   type="button"
-                  onClick={() => { setBanco(matchBank(bankQuery) ? "" : bankQuery.trim()); }}
-                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${!matchBank(banco) ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"}`}
+                  onClick={() => { setCustomBank(true); setBanco(matchBank(bankQuery) ? "" : bankQuery.trim()); }}
+                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${customBank ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"}`}
                 >
-                  {!matchBank(banco) && banco.trim() && <BankInitial name={banco} className="h-5 w-5 rounded text-[11px]" />}
+                  {customBank && banco.trim() && <BankInitial name={banco} className="h-5 w-5 rounded text-[11px]" />}
                   Otro
                 </button>
               </div>
-              {!matchBank(banco) && (
+              {customBank && (
                 <Input value={banco} onChange={(e) => setBanco(e.target.value)} placeholder="Nombre del banco (opcional)" className="mt-2" />
               )}
 
