@@ -6,9 +6,34 @@ import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "@/lib/utils"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "@/components/icons"
 import { readSafeAreaInsets, viewportCollisionPadding } from "@/lib/viewport-collision-padding"
+import { shouldIgnoreSelectReopen } from "@/lib/select-reopen-guard"
 
+function SelectImpl({ open: openProp, defaultOpen, onOpenChange, onValueChange, ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
+  const isControlled = openProp !== undefined
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen ?? false)
+  const open = isControlled ? openProp : uncontrolledOpen
+  const lastSelectedAt = React.useRef(0)
 
-const Select = SelectPrimitive.Root
+  return (
+    <SelectPrimitive.Root
+      {...props}
+      open={open}
+      onOpenChange={(next, eventDetails) => {
+        if (next && shouldIgnoreSelectReopen(lastSelectedAt.current)) return
+        if (!isControlled) setUncontrolledOpen(next)
+        onOpenChange?.(next, eventDetails)
+      }}
+      onValueChange={(value, eventDetails) => {
+        lastSelectedAt.current = Date.now()
+        if (!isControlled) setUncontrolledOpen(false)
+        onValueChange?.(value, eventDetails)
+      }}
+    />
+  )
+}
+
+// Conserva los genéricos de Base UI para que onValueChange siga tipando el valor.
+const Select = SelectImpl as typeof SelectPrimitive.Root
 
 function useSelectCollisionPadding() {
   const [padding, setPadding] = React.useState(() => viewportCollisionPadding(readSafeAreaInsets()))
