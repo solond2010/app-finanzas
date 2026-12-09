@@ -7,16 +7,36 @@ import { cn } from "@/lib/utils"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "@/components/icons"
 import { readSafeAreaInsets, viewportCollisionPadding } from "@/lib/viewport-collision-padding"
 import { shouldIgnoreSelectReopen } from "@/lib/select-reopen-guard"
+import { closeOtherSelects, registerOpenSelect } from "@/lib/select-open-coordinator"
 
-function SelectImpl({ open: openProp, defaultOpen, onOpenChange, onValueChange, ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
+function SelectImpl({ open: openProp, defaultOpen, onOpenChange, onValueChange, modal = false, ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
   const isControlled = openProp !== undefined
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen ?? false)
   const open = isControlled ? openProp : uncontrolledOpen
   const lastSelectedAt = React.useRef(0)
+  const openRef = React.useRef(open)
+  openRef.current = open
+  const isControlledRef = React.useRef(isControlled)
+  isControlledRef.current = isControlled
+  const onOpenChangeRef = React.useRef(onOpenChange)
+  onOpenChangeRef.current = onOpenChange
+
+  const closeSelf = React.useCallback(() => {
+    if (!openRef.current) return
+    if (!isControlledRef.current) setUncontrolledOpen(false)
+    onOpenChangeRef.current?.(false, undefined as never)
+  }, [])
+
+  React.useEffect(() => {
+    if (!open) return
+    closeOtherSelects(closeSelf)
+    return registerOpenSelect(closeSelf)
+  }, [open, closeSelf])
 
   return (
     <SelectPrimitive.Root
       {...props}
+      modal={modal}
       open={open}
       onOpenChange={(next, eventDetails) => {
         if (next && shouldIgnoreSelectReopen(lastSelectedAt.current)) return
