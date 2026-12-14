@@ -3,6 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react"
 import { addMonths, addWeeks, format, parseISO } from "date-fns"
 import { dbSelect, dbUpsert, dbDeleteEq } from "./db-client"
+import { reportClientError } from "./report-error-client"
+import { describeSyncFailure } from "./sync-failure-reason"
 
 export type AssetKind = "stock" | "fund" | "crypto" | "custom"
 
@@ -425,6 +427,15 @@ export function InvestmentsProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error("[Finance] Error al sincronizar inversiones:", error)
       setSyncStatus(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error")
+      // Igual que en la sincronización financiera: el motivo (limpio) queda en
+      // el registro de errores. Si no se puede enviar, se reenvía más tarde.
+      reportClientError(new Error("Fallo de sincronización de inversiones"), {
+        detail: describeSyncFailure(error, {
+          step: "inversiones",
+          attempt: retryCountRef.current + 1,
+          online: typeof navigator === "undefined" ? true : navigator.onLine,
+        }),
+      })
       if (retryRef.current) clearTimeout(retryRef.current)
       const delay = Math.min(3000 * 2 ** retryCountRef.current, 30_000)
       retryCountRef.current++

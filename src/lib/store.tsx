@@ -859,19 +859,10 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         console.error("[Finance] Error al sincronizar con Supabase:", err)
         if (!mountedRef.current) return
         setSyncProgress(null)
-        if (isSyncNetworkError(err)) {
-          setPendingSync(true)
-          setSyncStatus("offline")
-          if (typeof navigator !== "undefined" && !navigator.onLine) return
-        } else {
-          setSyncStatus("error")
-        }
         const step = err instanceof FinanceSyncError ? err.step : null
         setFailedSyncStep(step)
-        // Los fallos de sincronización llegan al registro de Administración con
-        // la fase y, en el detalle, el motivo ya limpio (código HTTP, causa
-        // técnica sin ids ni importes, intento y conexión). El mensaje no cambia
-        // para que sigan agrupándose igual.
+        // El motivo se registra también si el dispositivo está sin conexión: el
+        // aviso queda guardado en el navegador y se envía al volver la red.
         reportClientError(new Error(`Fallo de sincronización financiera en ${step ?? "fase desconocida"}`), {
           detail: describeSyncFailure(err, {
             step,
@@ -879,6 +870,17 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
             online: typeof navigator === "undefined" ? true : navigator.onLine,
           }),
         })
+        if (isSyncNetworkError(err)) {
+          setPendingSync(true)
+          setSyncStatus("offline")
+          if (typeof navigator !== "undefined" && !navigator.onLine) return
+        } else {
+          setSyncStatus("error")
+        }
+        // Los fallos de sincronización llegan al registro de Administración con
+        // la fase y, en el detalle, el motivo ya limpio (código HTTP, causa
+        // técnica sin ids ni importes, intento y conexión). El mensaje no cambia
+        // para que sigan agrupándose igual.
         const delay = RETRY_DELAYS[Math.min(retryAttemptRef.current, RETRY_DELAYS.length - 1)]
         retryAttemptRef.current++
         retryTimeoutRef.current = setTimeout(() => attemptSyncRef.current(), delay)
