@@ -20,7 +20,7 @@ import {
 
 export const IMPORT_TOKEN_PREFIX = "gim_"
 export const MAX_IMPORT_ROWS = 500
-export const MAX_IMPORTS_PER_DAY = 10
+export const MAX_IMPORTS_PER_DAY = 30
 export const IMPORT_TOKEN_TTL_SECONDS = 15 * 60
 export const IMPORT_SAMPLE_SIZE = 10
 export const IMPORT_MIN_YEARS_BACK = 15
@@ -28,11 +28,11 @@ export const IMPORT_MAX_DAYS_FORWARD = 366
 
 export function importRowLimitError(): string {
   return (
-    `como máximo se pueden importar ${MAX_IMPORT_ROWS} filas por lote. ` +
-    `Si hay más, pártelas tú en lotes de como máximo ${MAX_IMPORT_ROWS} filas ` +
-    `(preferiblemente por meses, agrupando meses consecutivos si hace falta), ` +
-    `llama siempre antes a preview_import_transactions, enseña cada vista previa ` +
-    `y espera la confirmación explícita del usuario en cada lote, y avísale de cuántos lotes van a ser.`
+    `No se ha importado nada: este lote supera el máximo de ${MAX_IMPORT_ROWS} filas. ` +
+    `Qué puedes hacer: divide el archivo en lotes de como máximo ${MAX_IMPORT_ROWS} filas, preferiblemente por meses ` +
+    `(puedes agrupar meses seguidos si cada lote no pasa de ${MAX_IMPORT_ROWS}). ` +
+    `Luego haz la vista previa de cada lote, enséñasela al usuario y espera su confirmación antes de importar ese lote. ` +
+    `Dile también cuántos lotes harán falta.`
   )
 }
 

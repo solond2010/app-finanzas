@@ -241,10 +241,13 @@ describe("validación del lote", () => {
 
     const rejected = await previewImportTransactionsTool(store, USER, { rows: Array.from({ length: 501 }, () => ({ ...row })) }, now)
     expect(rejected).toEqual({ ok: false, status: 400, error: importRowLimitError() })
-    expect(importRowLimitError()).toContain("500")
-    expect(importRowLimitError()).toMatch(/pártelas tú en lotes/i)
+    expect(importRowLimitError()).toContain("No se ha importado nada")
+    expect(importRowLimitError()).toContain("500 filas")
+    expect(importRowLimitError()).toMatch(/Qué puedes hacer/i)
+    expect(importRowLimitError()).toMatch(/divide el archivo en lotes/i)
     expect(importRowLimitError()).toMatch(/por meses/i)
-    expect(importRowLimitError()).toMatch(/avísale de cuántos lotes/i)
+    expect(importRowLimitError()).toMatch(/cuántos lotes/i)
+    expect(importRowLimitError()).not.toMatch(/500Si/)
     expect(store.previews).toHaveLength(1)
   })
 })
@@ -338,7 +341,7 @@ describe("importación e idempotencia", () => {
     expect(store.transactions).toHaveLength(1)
   })
 
-  it("rechaza un token caducado y respeta el límite diario de 10 lotes", async () => {
+  it("rechaza un token caducado y respeta el límite diario de 30 lotes", async () => {
     const store = memoryImportStore()
     const preview = await previewImportTransactionsTool(store, USER, {
       rows: [{ date: "2026-11-20", amount: 5, account: "Efectivo", category: "Comida", type: "gasto" }],
@@ -354,7 +357,7 @@ describe("importación e idempotencia", () => {
     expect(expired).toEqual({ ok: false, status: 400, error: "import_token ha caducado" })
     expect(store.transactions).toHaveLength(0)
 
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 30; i++) {
       const item = await previewImportTransactionsTool(store, USER, {
         rows: [{ date: "2026-11-22", amount: 1 + i, account: "Efectivo", category: "Comida", type: "gasto", description: `n${i}` }],
       }, now)
@@ -366,7 +369,7 @@ describe("importación e idempotencia", () => {
     const blocked = await previewImportTransactionsTool(store, USER, {
       rows: [{ date: "2026-11-23", amount: 3, account: "Efectivo", category: "Comida", type: "gasto" }],
     }, now)
-    expect(blocked).toEqual({ ok: false, status: 400, error: "has alcanzado el límite de 10 lotes importados en 24 horas" })
+    expect(blocked).toEqual({ ok: false, status: 400, error: "has alcanzado el límite de 30 lotes importados en 24 horas" })
   })
 })
 

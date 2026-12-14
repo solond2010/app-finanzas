@@ -131,7 +131,7 @@ export function createGarraMcpHandler(store: McpStore, resolveUser: McpUserResol
         "preview_import_transactions",
         {
           title: "Vista previa de importación",
-          description: "SOLO LECTURA. Vista previa de un lote de hasta 500 movimientos (por ejemplo, leídos de un Excel). Valida, asigna cuentas y categorías ya existentes (no crea ninguna) y detecta posibles duplicados. Devuelve un resumen y un import_token (caduca en 15 min). Llama SIEMPRE primero a esta herramienta, enseña el resumen al usuario y no llames a import_transactions hasta que el usuario confirme explícitamente. Si el Excel tiene más de 500 filas, pártelo tú en lotes de como máximo 500 (preferiblemente por meses, agrupando meses consecutivos si un mes es pequeño), avisa al usuario de cuántos lotes van a ser y pide confirmación en cada lote. Hay un máximo de 10 lotes importados cada 24 horas.",
+          description: "SOLO LECTURA. Vista previa de un lote de hasta 500 movimientos (por ejemplo, leídos de un Excel). Valida, asigna cuentas y categorías ya existentes (no crea ninguna) y detecta posibles duplicados. Devuelve un resumen y un import_token (caduca en 15 min). Llama SIEMPRE primero a esta herramienta, enseña el resumen al usuario y no llames a import_transactions hasta que el usuario confirme explícitamente. Si el Excel tiene más de 500 filas, pártelo tú en lotes de como máximo 500 (preferiblemente por meses, agrupando meses consecutivos si un mes es pequeño), avisa al usuario de cuántos lotes van a ser y pide confirmación en cada lote. Hay un máximo de 30 lotes importados cada 24 horas.",
           inputSchema: z.object({
             rows: z.array(z.object({
               date: z.string().optional().describe("Fecha YYYY-MM-DD o DD/MM/YYYY"),
@@ -161,7 +161,7 @@ export function createGarraMcpHandler(store: McpStore, resolveUser: McpUserResol
     },
     {
       serverInfo: { name: "Garra", version: "1.0.0" },
-      instructions: "Garra es una app de finanzas personales. Usa get_monthly_summary para el resumen de un mes (por defecto el mes actual en Europe/Madrid). Si el usuario quiere importar un Excel, llama SIEMPRE primero a preview_import_transactions, enseña el resumen y solo entonces, con confirmación explícita, import_transactions con confirm=true. Si hay más de 500 filas, pártelas tú en lotes de como máximo 500 (preferiblemente por meses, agrupando meses consecutivos si hace falta), avisa de cuántos lotes van a ser y pide confirmación en cada uno. Hay un máximo de 10 lotes importados cada 24 horas. En ChatGPT, en cada chat nuevo actívalo con @Garra y un modelo que no sea Ligero.",
+      instructions: "Garra es una app de finanzas personales. Usa get_monthly_summary para el resumen de un mes (por defecto el mes actual en Europe/Madrid). Si el usuario quiere importar un Excel, llama SIEMPRE primero a preview_import_transactions, enseña el resumen y solo entonces, con confirmación explícita, import_transactions con confirm=true. Si hay más de 500 filas, pártelas tú en lotes de como máximo 500 (preferiblemente por meses, agrupando meses consecutivos si hace falta), avisa de cuántos lotes van a ser y pide confirmación en cada uno. Hay un máximo de 30 lotes importados cada 24 horas. En ChatGPT, en cada chat nuevo actívalo con @Garra y un modelo que no sea Ligero.",
     },
   )
 
