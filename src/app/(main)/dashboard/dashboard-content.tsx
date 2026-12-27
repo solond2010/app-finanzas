@@ -1,5 +1,7 @@
 "use client"
 
+import { YearSummaryBanner } from "@/components/dashboard/year-summary-banner"
+
 import { useRecurringWithDebts } from "@/lib/use-assets-debts"
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import DashboardLoading from "./loading"
@@ -1177,6 +1179,7 @@ function DashboardInner() {
         </div>
       ) : (
         <div className="space-y-4 sm:space-y-5">
+          <YearSummaryBanner transactions={state.transactions} />
           <TopTiles
             netWorth={netWorthDisplay}
             netWorthDelta={netWorth - scoreBaseline + assetDebt.neto - assetDebtPrevMonth}

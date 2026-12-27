@@ -1,5 +1,7 @@
 "use client"
 
+import { YearSummarySection } from "@/components/analytics/year-summary-section"
+
 import { useRecurringWithDebts } from "@/lib/use-assets-debts"
 import { TrendPill } from "@/components/shared/trend-pill"
 import { MonthPeriodPicker } from "@/components/ui/month-period-picker"
@@ -438,6 +440,7 @@ export default function AnalyticsPage() {
       ) : (
         <PaywallPreview locked={analyticsLocked} title="Solo en Pro" description="Las analíticas avanzadas y el historial de patrimonio son de Garra Pro. Tus datos siguen ahí.">
         <>
+          {!plan.loading && !analyticsLocked && <YearSummarySection netWorth={currentNetWorth} />}
           <section className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             <MetricCard
               label="Patrimonio"

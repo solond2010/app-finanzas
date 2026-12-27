@@ -398,3 +398,106 @@ export function shareMonthBlob(canvas: HTMLCanvasElement): Promise<Blob> {
     }, "image/png")
   })
 }
+
+export type ShareYearView = {
+  year: number
+  subtitle: string
+  heroLabel: string
+  heroValue: string
+  heroPositive: boolean
+  metrics: { label: string; value: string; color: "green" | "gold" | "ink" | "red" }[]
+  categories: { name: string; value: string; pct: number }[]
+}
+
+/** Tarjeta anual: comparte colores, medidas y trazos con la tarjeta mensual. */
+export function createShareYearCanvas(view: ShareYearView, options?: { fonts?: ShareMonthFonts }): HTMLCanvasElement {
+  const canvas = document.createElement("canvas")
+  canvas.width = SHARE_MONTH_WIDTH
+  canvas.height = SHARE_MONTH_HEIGHT
+  const ctx = canvas.getContext("2d")
+  if (!ctx) throw new Error("No se pudo crear la imagen")
+  const fonts = options?.fonts ?? DEFAULT_FONTS
+  const W = SHARE_MONTH_WIDTH
+  const H = SHARE_MONTH_HEIGHT
+  const left = 72
+  const right = W - 72
+  const contentW = right - left
+
+  ctx.save()
+  ctx.fillStyle = SHARE_MONTH_BG
+  ctx.fillRect(0, 0, W, H)
+  const glow = ctx.createRadialGradient(W, 0, 0, W, 0, 850)
+  glow.addColorStop(0, "rgba(245,165,36,0.20)")
+  glow.addColorStop(1, "rgba(245,165,36,0)")
+  ctx.fillStyle = glow
+  ctx.fillRect(0, 0, W, H)
+  strokeRound(ctx, 28, 28, W - 56, H - 56, 28, "rgba(245,165,36,0.22)", 2)
+  fillRound(ctx, 28, 86, 10, H - 200, 6, GOLD)
+
+  drawGarraMark(ctx, left, 68, 64)
+  font(ctx, fonts.heading, 44, "800")
+  text(ctx, "Garra", left + 82, 114, INK)
+
+  font(ctx, fonts.sans, 23, "600")
+  text(ctx, "MI AÑO EN FINANZAS", left, 220, GOLD)
+  font(ctx, fonts.heading, 88, "800")
+  text(ctx, "Mi resumen de " + view.year, left, 315, INK)
+  font(ctx, fonts.sans, 25, "400")
+  text(ctx, ellipsize(ctx, view.subtitle, contentW), left, 360, MUTED)
+
+  fillRound(ctx, left, 400, contentW, 220, 24, CARD)
+  strokeRound(ctx, left, 400, contentW, 220, 24, LINE, 1)
+  font(ctx, fonts.sans, 26, "500")
+  text(ctx, view.heroLabel, left + 36, 458, MUTED)
+  font(ctx, fonts.heading, 100, "800")
+  text(ctx, ellipsize(ctx, view.heroValue, contentW - 72), left + 36, 570, view.heroPositive ? GREEN : RED)
+
+  const gap = 16
+  const cols = view.metrics.length
+  const colW = (contentW - gap * (cols - 1)) / cols
+  const colors = { green: GREEN, gold: GOLD, ink: INK, red: RED }
+  view.metrics.forEach((m, i) => {
+    const x = left + i * (colW + gap)
+    fillRound(ctx, x, 640, colW, 160, 22, CARD)
+    strokeRound(ctx, x, 640, colW, 160, 22, LINE, 1)
+    font(ctx, fonts.sans, 22, "500")
+    text(ctx, ellipsize(ctx, m.label, colW - 40), x + 22, 690, MUTED)
+    let size = 44
+    font(ctx, fonts.heading, size, "700")
+    while (size > 22 && ctx.measureText(m.value).width > colW - 44) {
+      size -= 2
+      font(ctx, fonts.heading, size, "700")
+    }
+    text(ctx, ellipsize(ctx, m.value, colW - 44), x + 22, 756, colors[m.color])
+  })
+
+  font(ctx, fonts.heading, 34, "700")
+  text(ctx, "Categorías con más gasto", left, 880, INK)
+  if (view.categories.length === 0) {
+    font(ctx, fonts.sans, 26, "400")
+    text(ctx, "Sin gastos registrados en este año", left, 940, MUTED)
+  }
+  view.categories.forEach((c, i) => {
+    const y = 940 + i * 100
+    font(ctx, fonts.sans, 26, "500")
+    const valueWidth = ctx.measureText(c.value).width
+    text(ctx, c.value, right, y, MUTED, "right")
+    font(ctx, fonts.sans, 28, "600")
+    text(ctx, ellipsize(ctx, c.name, contentW - valueWidth - 30), left, y, INK)
+    fillRound(ctx, left, y + 20, contentW, 14, 7, LINE)
+    const width = Math.max(0, Math.min(1, c.pct / 100)) * contentW
+    if (width > 0) fillRound(ctx, left, y + 20, width, 14, 7, GOLD)
+  })
+
+  ctx.strokeStyle = LINE
+  ctx.lineWidth = 1.5
+  ctx.beginPath()
+  ctx.moveTo(left, 1230)
+  ctx.lineTo(right, 1230)
+  ctx.stroke()
+  drawGarraMark(ctx, left, 1254, 36)
+  font(ctx, fonts.sans, 23, "400")
+  text(ctx, "Hecho con Garra · migarra.app", left + 50, 1280, MUTED)
+  ctx.restore()
+  return canvas
+}
