@@ -68,7 +68,7 @@ export function MobileBottomNav({ showAdminNav = false }: { showAdminNav?: boole
           <button
             type="button"
             aria-label="Cerrar menú"
-            className="fixed inset-0 z-[59] bg-black/50 backdrop-blur-[2px] animate-in fade-in-0 duration-200 lg:hidden"
+            className="fixed inset-0 z-[59] bg-black/50 animate-in fade-in-0 duration-[120ms] lg:hidden"
             onClick={() => setMoreOpen(false)}
           />
           {/* Hoja inferior real: pegada al borde de la pantalla y por encima de
@@ -77,7 +77,7 @@ export function MobileBottomNav({ showAdminNav = false }: { showAdminNav?: boole
             id="mobile-more-menu"
             aria-labelledby="mobile-more-title"
             aria-label="Más secciones"
-            className="mobile-more-sheet fixed inset-x-0 bottom-0 z-[60] mx-auto max-h-[calc(100svh-env(safe-area-inset-top)-1rem)] max-w-lg overflow-y-auto overscroll-contain rounded-t-[28px] border border-b-0 border-border bg-card px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-6 shadow-2xl lg:hidden animate-in slide-in-from-bottom duration-300 ease-out"
+            className="mobile-more-sheet fixed inset-x-0 bottom-0 z-[60] mx-auto max-h-[calc(100svh-env(safe-area-inset-top)-1rem)] max-w-lg overflow-y-auto overscroll-contain rounded-t-[28px] border border-b-0 border-border bg-card px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-6 shadow-2xl lg:hidden animate-in slide-in-from-bottom duration-[120ms] ease-out"
           >
             <div className="mb-3 flex items-center justify-between px-1">
               <div>

@@ -221,7 +221,7 @@ export default function CuentasPage() {
                       {mixedCurrency && <span className="block text-[10px] uppercase tracking-wide text-muted-foreground">Total aprox.</span>}
                       <span className="mt-0.5 block text-sm font-bold tabular-nums text-foreground sm:text-base"><Sensitive>{formatMoney(groupValue, "EUR")}</Sensitive></span>
                     </span>
-                    <ChevronDown className={`ml-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
+                    <ChevronDown className={`ml-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-[120ms] ${isOpen ? "rotate-180" : ""}`} />
                   </button>
                   {isOpen && <div className="border-t border-border/70 bg-background/35 px-3 py-1.5 sm:px-4">
                     {group.accounts.map((account, accountIndex) => {

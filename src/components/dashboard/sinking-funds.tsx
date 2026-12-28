@@ -228,7 +228,7 @@ export function SinkingFundsGrid() {
                     <span className={`shrink-0 text-sm font-bold tabular-nums ${pctColor}`}>{progress}%</span>
                   </div>
                   <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${progress} % de la meta`}>
-                    <div className={`h-full rounded-full transition-[width] duration-500 ${barColor}`} style={{ width: `${progress}%` }} />
+                    <div className={`h-full rounded-full transition-[width] duration-[120ms] ${barColor}`} style={{ width: `${progress}%` }} />
                   </div>
                   <div className="mt-2 flex items-baseline justify-between gap-2 text-sm">
                     <p className="font-semibold tabular-nums text-foreground">

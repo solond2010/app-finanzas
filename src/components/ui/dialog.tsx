@@ -26,7 +26,7 @@ function DialogOverlay({
       <DialogPrimitive.Backdrop
         data-slot="dialog-overlay"
         className={cn(
-        "fixed inset-0 isolate z-[55] bg-black/40 dark:bg-black/60 duration-200 supports-backdrop-filter:backdrop-blur-sm data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-[55] bg-black/40 dark:bg-black/60 duration-[120ms] data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
           className
         )}
         {...props}
@@ -51,7 +51,7 @@ function DialogContent({
         data-slot="dialog-content"
         style={{ ["--dialog-max" as string]: dialogMax ?? "24rem", ...style }}
         className={cn(
-          "fixed top-1/2 left-1/2 z-[56] grid max-h-[calc(100svh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full min-w-0 max-w-[min(var(--dialog-max,24rem),calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl bg-popover p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-sm text-popover-foreground shadow-2xl duration-200 outline-none max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:w-full max-sm:max-w-[100vw] max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[28px] max-sm:border-b-0 max-sm:data-open:zoom-in-100 max-sm:data-open:slide-in-from-bottom max-sm:data-closed:zoom-out-100 max-sm:data-closed:slide-out-to-bottom max-sm:duration-300 sm:max-h-[85svh] sm:max-w-[min(var(--dialog-max,24rem),calc(100vw-2rem))] dark:shadow-2xl dark:shadow-black/60 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed top-1/2 left-1/2 z-[56] grid max-h-[calc(100svh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full min-w-0 max-w-[min(var(--dialog-max,24rem),calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl bg-popover p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-sm text-popover-foreground shadow-2xl duration-[120ms] outline-none max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:w-full max-sm:max-w-[100vw] max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[28px] max-sm:border-b-0 max-sm:data-open:zoom-in-100 max-sm:data-open:slide-in-from-bottom max-sm:data-closed:zoom-out-100 max-sm:data-closed:slide-out-to-bottom max-sm:duration-[120ms] sm:max-h-[85svh] sm:max-w-[min(var(--dialog-max,24rem),calc(100vw-2rem))] dark:shadow-2xl dark:shadow-black/60 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className,
           // Tras el className del caller: un max-w-md no puede tumbar el tope del viewport.
           "max-sm:!max-w-[100vw] sm:!max-w-[min(var(--dialog-max,24rem),calc(100vw-2rem))]",

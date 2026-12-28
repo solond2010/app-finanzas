@@ -111,13 +111,13 @@ export function PeriodPopover({
       )}
       {open && mobile && typeof document !== "undefined" && createPortal(
         <>
-          <button type="button" aria-label="Cerrar" className="fixed inset-0 z-[59] bg-black/50 backdrop-blur-[2px] animate-in fade-in-0 duration-200" onClick={() => onOpenChange(false)} />
+          <button type="button" aria-label="Cerrar" className="fixed inset-0 z-[59] bg-black/50 animate-in fade-in-0 duration-[120ms]" onClick={() => onOpenChange(false)} />
           <section
             ref={panelRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            data-period-sheet className="fixed inset-x-0 bottom-0 z-[60] mx-auto max-h-[calc(100svh-env(safe-area-inset-top)-1rem)] max-w-lg overflow-y-auto overscroll-contain rounded-t-[28px] border border-b-0 border-border bg-card px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl animate-in slide-in-from-bottom duration-300 ease-out"
+            data-period-sheet className="fixed inset-x-0 bottom-0 z-[60] mx-auto max-h-[calc(100svh-env(safe-area-inset-top)-1rem)] max-w-lg overflow-y-auto overscroll-contain rounded-t-[28px] border border-b-0 border-border bg-card px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl animate-in slide-in-from-bottom duration-[120ms] ease-out"
           >
             <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted-foreground/30" />
             {header}

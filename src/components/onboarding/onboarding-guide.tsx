@@ -114,7 +114,7 @@ export function OnboardingGuide() {
       </div>
 
       <div className="relative mt-4 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-        <div className="h-full rounded-full bg-[var(--gold)] transition-[width] duration-500" style={{ width: `${(completed / 3) * 100}%` }} />
+        <div className="h-full rounded-full bg-[var(--gold)] transition-[width] duration-[120ms]" style={{ width: `${(completed / 3) * 100}%` }} />
       </div>
 
       <ol className="relative mt-4 grid gap-2.5 md:grid-cols-3 md:gap-3">

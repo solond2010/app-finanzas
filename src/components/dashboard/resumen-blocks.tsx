@@ -121,7 +121,7 @@ export function MonthTiles({ label, income, expenses, net, incomeCount, expenseC
               <span className="hidden sm:inline">{t.pill}</span>
             </span>
             <span className="truncate text-base font-bold tabular-nums sm:text-2xl" style={{ color: t.color }}><Sensitive>{eur(t.value)}</Sensitive></span>
-            <span className="h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${t.bar}%`, background: t.color }} /></span>
+            <span className="h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full transition-[width] duration-[120ms]" style={{ width: `${t.bar}%`, background: t.color }} /></span>
             <span className="line-clamp-2 text-[10.5px] leading-tight text-muted-foreground sm:text-xs">{t.foot}</span>
           </button>
         ))}

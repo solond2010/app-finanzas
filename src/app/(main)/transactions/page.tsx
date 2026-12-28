@@ -37,7 +37,7 @@ function Gauge({ value, max, color = "var(--accent-blue)" }: { value: number; ma
   return (
     <svg viewBox="0 0 180 104" className="w-full max-w-[210px]">
       <path d="M20 90 A70 70 0 0 1 160 90" fill="none" stroke="var(--muted)" strokeWidth="13" strokeLinecap="round" />
-      <path d="M20 90 A70 70 0 0 1 160 90" fill="none" stroke={color} strokeWidth="13" strokeLinecap="round" strokeDasharray={len} strokeDashoffset={len * (1 - pct)} className="transition-all duration-700 ease-out" />
+      <path d="M20 90 A70 70 0 0 1 160 90" fill="none" stroke={color} strokeWidth="13" strokeLinecap="round" strokeDasharray={len} strokeDashoffset={len * (1 - pct)} className="transition-all duration-[120ms] ease-out" />
     </svg>
   )
 }

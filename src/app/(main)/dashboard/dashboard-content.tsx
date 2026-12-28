@@ -1548,7 +1548,7 @@ function DashboardInner() {
                 {nextWealthGoal && (
                   <>
                     <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted/80">
-                      <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${goalsView.progress}%` }} />
+                      <div className="h-full rounded-full bg-primary transition-[width] duration-[120ms]" style={{ width: `${goalsView.progress}%` }} />
                     </div>
                     <p className="mt-1.5 text-right text-[10px] tabular-nums text-muted-foreground"><Sensitive>{formatMoney(goalsView.remaining, "EUR")}</Sensitive> restantes</p>
                   </>
@@ -1602,8 +1602,8 @@ function DashboardInner() {
                     <span>Deseos <span className="text-foreground">{100 - needsPct}%</span></span>
                   </div>
                   <div className="flex h-2 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full bg-[var(--accent-green)] transition-all duration-700" style={{ width: `${needsPct}%` }} />
-                    <div className="h-full bg-[var(--accent-amber)] transition-all duration-700" style={{ width: `${100 - needsPct}%` }} />
+                    <div className="h-full bg-[var(--accent-green)] transition-all duration-[120ms]" style={{ width: `${needsPct}%` }} />
+                    <div className="h-full bg-[var(--accent-amber)] transition-all duration-[120ms]" style={{ width: `${100 - needsPct}%` }} />
                   </div>
                 </div>
               )}
@@ -1629,7 +1629,7 @@ function DashboardInner() {
                         </span>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-muted">
-                        <div className="h-full rounded-full transition-all duration-700" style={{ width: `max(${(c.monto / maxSpend) * 100}%, 10px)`, backgroundColor: catColor(c.categoria) }} />
+                        <div className="h-full rounded-full transition-all duration-[120ms]" style={{ width: `max(${(c.monto / maxSpend) * 100}%, 10px)`, backgroundColor: catColor(c.categoria) }} />
                       </div>
                     </button>
                   ))}

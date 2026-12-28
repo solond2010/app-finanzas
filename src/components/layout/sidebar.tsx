@@ -51,7 +51,7 @@ function Tooltip({ label, children }: { label: string; children: React.ReactNode
   return (
     <div className="group/tooltip relative">
       {children}
-      <span className="pointer-events-none absolute left-full ml-2 top-1/2 -translate-y-1/2 z-50 rounded-xl bg-foreground px-2.5 py-1.5 text-xs font-medium text-background shadow-lg opacity-0 -translate-x-1 group-hover/tooltip:opacity-100 group-hover/tooltip:translate-x-0 transition-all duration-200 whitespace-nowrap">
+      <span className="pointer-events-none absolute left-full ml-2 top-1/2 -translate-y-1/2 z-50 rounded-xl bg-foreground px-2.5 py-1.5 text-xs font-medium text-background shadow-lg opacity-0 -translate-x-1 group-hover/tooltip:opacity-100 group-hover/tooltip:translate-x-0 transition-all duration-[120ms] whitespace-nowrap">
         {label}
       </span>
     </div>
@@ -162,7 +162,7 @@ export function Sidebar({ showAdminNav = false }: { showAdminNav?: boolean }) {
       <button
         onClick={toggleSidebar}
         className={cn(
-          "fixed top-[72px] z-50 hidden -translate-x-1/2 lg:flex items-center justify-center transition-all duration-300 active:scale-90 press-effect",
+          "fixed top-[72px] z-50 hidden -translate-x-1/2 lg:flex items-center justify-center transition-all duration-[120ms] active:scale-90 press-effect",
           sidebarOpen ? "left-52" : "left-16"
         )}
         style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
@@ -171,7 +171,7 @@ export function Sidebar({ showAdminNav = false }: { showAdminNav?: boolean }) {
         aria-controls="main-navigation-sidebar"
       >
         <span className="flex h-7 w-7 items-center justify-center rounded-full border border-sidebar-border bg-sidebar text-sidebar-foreground/60 shadow-md hover:bg-sidebar-accent hover:text-sidebar-foreground transition-all">
-          <ChevronLeft className={cn("h-3.5 w-3.5 transition-transform duration-300", !sidebarOpen && "rotate-180")} />
+          <ChevronLeft className={cn("h-3.5 w-3.5 transition-transform duration-[120ms]", !sidebarOpen && "rotate-180")} />
         </span>
       </button>
 
@@ -202,7 +202,7 @@ export function Sidebar({ showAdminNav = false }: { showAdminNav?: boolean }) {
                     aria-label={item.label}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex items-center justify-center rounded-xl p-2.5 transition-all duration-200",
+                      "flex items-center justify-center rounded-xl p-2.5 transition-all duration-[120ms]",
                       isActive
                         ? "bg-primary/10 text-primary"
                         : "text-sidebar-foreground/40 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground active:scale-95"
@@ -272,7 +272,7 @@ export function Sidebar({ showAdminNav = false }: { showAdminNav?: boolean }) {
       <aside
         id="main-navigation-sidebar"
         className={cn(
-          "app-sidebar fixed left-0 top-0 z-40 hidden h-full w-52 flex-col border-r bg-sidebar py-6 shadow-xl shadow-sidebar-border/50 transition-all duration-300 ease-in-out lg:flex",
+          "app-sidebar fixed left-0 top-0 z-40 hidden h-full w-52 flex-col border-r bg-sidebar py-6 shadow-xl shadow-sidebar-border/50 transition-all duration-[120ms] ease-in-out lg:flex",
           sidebarOpen ? "lg:translate-x-0 lg:opacity-100" : "lg:-translate-x-full lg:opacity-0 lg:pointer-events-none"
         )}
       >
@@ -304,7 +304,7 @@ export function Sidebar({ showAdminNav = false }: { showAdminNav?: boolean }) {
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200",
+                  "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-[120ms]",
                   isActive
                     ? "bg-primary/10 text-primary shadow-sm"
                     : "text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground active:scale-[0.98]"

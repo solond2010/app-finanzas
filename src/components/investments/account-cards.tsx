@@ -52,7 +52,7 @@ export function AccountCards({ accounts }: { accounts: Account[] }) {
           <div
             key={a.id}
             className={cn(
-              "relative flex w-[240px] shrink-0 flex-col justify-between rounded-[16px] border p-4 transition-colors duration-300",
+              "relative flex w-[240px] shrink-0 flex-col justify-between rounded-[16px] border p-4 transition-colors duration-[120ms]",
               isFav ? "border-transparent bg-primary text-primary-foreground shadow-[0_14px_34px_-20px_var(--primary)]" : "border-border bg-card hover:border-foreground/15"
             )}
           >

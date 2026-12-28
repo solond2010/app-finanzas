@@ -150,7 +150,7 @@ function YearSummaryContent({ netWorth }: { netWorth: number }) {
           <h2 className="text-base font-bold tracking-tight text-foreground">Resumen del año</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">Tus ingresos, gastos y ahorro de todo un año</p>
         </div>
-        <ChevronDown className={cn("h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-200", open && "rotate-180")} />
+        <ChevronDown className={cn("h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-[120ms]", open && "rotate-180")} />
       </button>
 
       {open && (

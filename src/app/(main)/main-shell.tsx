@@ -37,7 +37,7 @@ function MainInner({ children, demo, showAdminNav }: { children: React.ReactNode
         <main className={cn(
           // lg:pb-24: deja sitio al FAB (56px + margen) para que al llegar al
           // final de la página no tape la última fila de una tabla o un total.
-          "min-w-0 flex-1 px-3 pb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+1.25rem)] animate-in fade-in duration-500 sm:px-6 lg:px-8 lg:pb-24 lg:pt-8 2xl:px-10",
+          "min-w-0 flex-1 px-3 pb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+1.25rem)] animate-in fade-in duration-[120ms] sm:px-6 lg:px-8 lg:pb-24 lg:pt-8 2xl:px-10",
           demo ? "pt-4" : "pt-[calc(var(--mobile-header-h)+1rem)]",
         )}>
           <div className="mx-auto w-full min-w-0 max-w-[1840px]">

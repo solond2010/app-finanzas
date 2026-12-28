@@ -72,7 +72,7 @@ const CollapsibleBlock = memo(function CollapsibleBlock({
           <h2 className="text-base font-bold tracking-tight text-foreground">{title}</h2>
           {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
         </div>
-        <ChevronDown className={cn("h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-200", open && "rotate-180")} />
+        <ChevronDown className={cn("h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-[120ms]", open && "rotate-180")} />
       </button>
       {open && <div className="space-y-6">{children}</div>}
     </section>
@@ -97,7 +97,7 @@ const RuleCard = memo(function RuleCard({ label, target, actual, value, tone, de
       </div>
       <div className="mt-5 space-y-2">
         <div className="h-2 overflow-hidden rounded-full bg-muted">
-          <div className="h-full rounded-full transition-all duration-700 ease-out" style={{ width: `${width}%`, backgroundColor: tone }} />
+          <div className="h-full rounded-full transition-all duration-[120ms] ease-out" style={{ width: `${width}%`, backgroundColor: tone }} />
         </div>
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>Objetivo {target}%</span>

@@ -29,7 +29,7 @@ export function CircularProgress({ value, size = 80, strokeWidth = 6, color = "v
         strokeLinecap="round"
         strokeDasharray={circumference}
         strokeDashoffset={offset}
-        className="transition-[stroke-dashoffset] duration-700 ease-out"
+        className="transition-[stroke-dashoffset] duration-[120ms] ease-out"
       />
     </svg>
   )

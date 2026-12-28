@@ -434,7 +434,7 @@ export default function InversionesPage() {
               <span className="block text-sm font-semibold text-foreground">Avanzado</span>
               <span className="block text-xs text-muted-foreground">Reparto por tipo, aportaciones y plan mensual</span>
             </span>
-            <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" aria-hidden />
+            <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform duration-[120ms] group-open:rotate-180" aria-hidden />
           </summary>
           <div className="grid min-w-0 gap-4 border-t border-border/60 p-3 sm:p-5 md:grid-cols-2">
               <div className={CARD}>

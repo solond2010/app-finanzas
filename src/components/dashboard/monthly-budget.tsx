@@ -161,7 +161,7 @@ export function MonthlyBudget({ budgets, transactions, categories, selectedMonth
                     aria-valuenow={Math.min(pctLabel, 100)}
                     aria-label={`${b.categoryName}: ${pctLabel} % del tope`}
                   >
-                    <div className={cn("h-full rounded-full transition-all duration-700", BAR[b.level])} style={{ width: `${Math.max(Math.min(b.pct, 100), 2)}%` }} />
+                    <div className={cn("h-full rounded-full transition-all duration-[120ms]", BAR[b.level])} style={{ width: `${Math.max(Math.min(b.pct, 100), 2)}%` }} />
                   </div>
                   <div className="flex items-center justify-between gap-2 text-[11px]">
                     <span className={cn("font-medium", b.level === "ok" ? "text-muted-foreground" : TEXT[b.level])}>

@@ -171,7 +171,7 @@ export function EmergencyRunwayCard({ balanceEur }: { balanceEur: number }) {
                 return (
                   <div key={index} className="space-y-1">
                     <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                      <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${segment * 100}%` }} />
+                      <div className="h-full rounded-full bg-primary transition-[width] duration-[120ms]" style={{ width: `${segment * 100}%` }} />
                     </div>
                     {(targetMonths <= 6 || (index + 1) % 3 === 0) && <p className="text-center text-[9px] leading-none tabular-nums text-muted-foreground">{index + 1}m</p>}
                   </div>
@@ -181,7 +181,7 @@ export function EmergencyRunwayCard({ balanceEur }: { balanceEur: number }) {
           ) : (
             <div className="mt-2 space-y-1" role="img" aria-label={`${coveredMonths.toLocaleString("es-ES", { useGrouping: "always", maximumFractionDigits: 1 })} meses cubiertos de un objetivo de ${targetMonths}`}>
               <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${(visibleMonths / targetMonths) * 100}%` }} />
+                <div className="h-full rounded-full bg-primary transition-[width] duration-[120ms]" style={{ width: `${(visibleMonths / targetMonths) * 100}%` }} />
               </div>
               <div className="flex justify-between text-[9px] leading-none tabular-nums text-muted-foreground"><span>0</span><span>{Math.round(targetMonths / 2)}m</span><span>{targetMonths}m</span></div>
             </div>

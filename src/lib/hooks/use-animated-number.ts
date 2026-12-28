@@ -6,7 +6,7 @@ function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3)
 }
 
-export function useAnimatedNumber(target: number, duration = 600) {
+export function useAnimatedNumber(target: number, duration = 120) {
   const [display, setDisplay] = useState(target)
   const prevRef = useRef(target)
   const rafRef = useRef<number>(0)
