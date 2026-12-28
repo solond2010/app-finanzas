@@ -196,6 +196,26 @@ export function buildDemoDatabase(now: Date = new Date()): DemoDatabase {
     if (m === DEMO_MONTHS - 3) add(nomina, "gasto", 249, day(7), "Viajes", "Escapada a Lisboa")
   }
 
+  // Demo: ajustar el gasto del mes en curso de cuatro categorías a cifras
+  // de ejemplo (Supermercado 245 €, Restaurantes 175 €, Ocio 120 €, Transporte 40 €).
+  {
+    const targets: Record<string, number> = { Supermercado: 245, Restaurantes: 175, Ocio: 120, Transporte: 40 }
+    for (const [cat, target] of Object.entries(targets)) {
+      const rows = transactions.filter((t) => t.tipo === "gasto" && t.categoria === cat && String(t.fecha).startsWith(today.slice(0, 7)) && !(t.tags as string[]).includes("traspaso"))
+      const sum = rows.reduce((a, t) => a + Number(t.monto), 0)
+      if (rows.length === 0) {
+        add(nomina, "gasto", target, today, cat, cat)
+      } else if (sum > 0) {
+        let acc = 0
+        rows.forEach((t, i) => {
+          const v = i === rows.length - 1 ? round2(target - acc) : round2((Number(t.monto) / sum) * target)
+          acc = round2(acc + v)
+          t.monto = v
+        })
+      }
+    }
+  }
+
   // Saldos = suma del histórico (así no hace falta ningún ajuste).
   const accounts: Row[] = ACCOUNTS.map((account) => {
     const saldo = transactions
@@ -210,12 +230,16 @@ export function buildDemoDatabase(now: Date = new Date()): DemoDatabase {
   const categories: Row[] = CATEGORIES.map((c) => ({ id: categoryId(c.name), name: c.name, color: c.color, kind: c.kind, icon: c.icon }))
 
   const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`
+  // Presupuestos de ejemplo con cifras redondas que enseñan los tres colores de la barra.
   const budgets: Row[] = [
-    { name: "Supermercado", amount: 380 },
-    { name: "Restaurantes", amount: 150 },
-    { name: "Ocio", amount: 90 },
-    { name: "Ropa", amount: 80 },
+    { name: "Supermercado", amount: 400 },
+    { name: "Restaurantes", amount: 200 },
+    { name: "Ocio", amount: 100 },
+    { name: "Transporte", amount: 80 },
   ].map((b) => ({ id: `demo_budget_${categoryId(b.name)}`, category_id: categoryId(b.name), amount: b.amount, month }))
+  // El mes anterior también tiene topes, para poder probar «Repetir los topes del mes anterior».
+  const previousMonth = `${new Date(now.getFullYear(), now.getMonth() - 1, 1).getFullYear()}-${String(new Date(now.getFullYear(), now.getMonth() - 1, 1).getMonth() + 1).padStart(2, "0")}`
+  budgets.push(...budgets.map((b) => ({ ...b, id: `${b.id}_prev`, month: previousMonth })))
 
   const inMonths = (n: number) => localDateKey(new Date(now.getFullYear(), now.getMonth() + n, 15))
   const sinkingFunds: Row[] = [

@@ -14,6 +14,7 @@ import { BarChart } from "@tremor/react"
 import { AlertTriangle, CalendarClock, Check, ChevronLeft, ChevronRight, Eye, EyeOff, FileDown, Flame, Gauge, HandCoins, Layers3, Maximize2, Minus, PiggyBank, Plus, Receipt, Target, TrendingDown, TrendingUp, Binoculars, Trophy, X } from "@/components/icons"
 import { openMovementDialog } from "@/components/layout/quick-actions"
 import { EmergencyRunwayCard } from "@/components/dashboard/emergency-runway-card"
+import { MonthlyBudget } from "@/components/dashboard/monthly-budget"
 import { SinkingFundsGrid } from "@/components/dashboard/sinking-funds"
 import { AccountDialog } from "@/components/dashboard/account-dialog"
 import { NetWorthChart } from "@/components/dashboard/net-worth-chart"
@@ -1640,6 +1641,11 @@ function DashboardInner() {
             <div className="w-full min-w-0">
               <EmergencyRunwayCard balanceEur={emergencyBalanceEur} />
             </div>
+          </section>
+
+          {/* Presupuestos mensuales por categoría con barra de aviso. */}
+          <section className="stagger-fade" aria-label="Presupuestos del mes" style={{ animationDelay: "220ms" }}>
+            <MonthlyBudget budgets={state.budgets} transactions={analysisTransactions} categories={state.categories} selectedMonth={selectedMonth} currencyByAccount={currencyByAccount} />
           </section>
 
           {/* Resumen, movimientos y metas comparten la última fila del panel. */}
