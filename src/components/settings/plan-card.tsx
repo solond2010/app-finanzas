@@ -42,6 +42,7 @@ const PRO_FEATURES: { label: string; ok: boolean }[] = [
   { label: "Inversiones", ok: true },
   { label: "Historial de patrimonio", ok: true },
   { label: "Análisis avanzado", ok: true },
+  { label: "Nuevo: Resumen del año", ok: true },
   { label: "Exportación", ok: true },
 ]
 
@@ -182,6 +183,7 @@ export function PlanCard() {
                 <p className="mt-1 text-xs text-muted-foreground">{info.offerMonthlyTrial ? monthlyTrialNote() : MONTHLY_NOTE_WITHOUT_TRIAL}</p>
                 <div className="mt-3 grow"><FeatureList items={PRO_FEATURES} /></div>
                 <Button className="mt-4 w-full" disabled={!!busy} onClick={() => buy("pro_monthly")}>{busy === "pro_monthly" ? "Abriendo…" : info.offerMonthlyTrial ? "Empezar el mes gratis" : "Pasar a Pro"}</Button>
+                <p className="mt-2 text-center text-xs text-muted-foreground">Pago seguro con Stripe. Cancela cuando quieras</p>
               </div>
               <div className="flex flex-col rounded-[14px] border border-border bg-card p-4">
                 <p className="font-heading text-lg font-bold">Pro de por vida</p>

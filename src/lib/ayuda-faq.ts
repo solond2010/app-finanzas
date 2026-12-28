@@ -26,10 +26,11 @@ export const AYUDA_SECTIONS: AyudaSection[] = [
 - Importar los movimientos del banco y elegir cuáles guardar.
 - Apuntar un gasto en dos toques con el atajo del iPhone (función de Pro; si ya lo usabas en Gratis, lo conservas).
 - Ver cómo evoluciona tu patrimonio (función de Pro).
+- Ver el nuevo Resumen del año en Analíticas (función de Pro).
 - Descargar una copia de tus datos desde Configuración (función de Pro).
 - Crear metas de ahorro, con lo que llevas, lo que te falta y una barra de progreso.
 - Ocultar las cifras con un toque.
-- Conectar Garra con un chat como ChatGPT, Claude o Grok Bot para consultar cuentas y apuntar gastos (función de Pro; si ya lo usabas en Gratis, lo conservas).`,
+- Usar el Conector IA (ChatGPT, Claude y Grok Bot) para consultar cuentas y apuntar gastos (función de Pro; si ya lo usabas en Gratis, lo conservas).`,
       },
       {
         q: "¿Cómo se empieza?",
@@ -51,7 +52,7 @@ export const AYUDA_SECTIONS: AyudaSection[] = [
       },
       {
         q: "¿Puedo conectar Garra con ChatGPT, Claude o Grok Bot?",
-        a: `Sí, en Pro (también durante el mes de prueba). Tú autorizas la conexión y puedes quitarla cuando quieras desde Configuración. Si ya la usabas en Gratis, la conservas. Cómo se conecta está explicado en [migarra.app/mcp](https://www.migarra.app/mcp). Si te atascas, escríbenos a [contacto@migarra.app](mailto:contacto@migarra.app).`,
+        a: `Sí, con el Conector IA (ChatGPT, Claude y Grok Bot), incluido en Pro (también durante el mes de prueba). Tú autorizas la conexión y puedes quitarla cuando quieras desde Configuración. Si ya la usabas en Gratis, la conservas. Cómo se conecta está explicado en la [guía del Conector IA](https://www.migarra.app/mcp). Si te atascas, escríbenos a [contacto@migarra.app](mailto:contacto@migarra.app).`,
       },
       {
         q: "¿Garra puede cambiar o dejar de estar disponible?",
@@ -109,11 +110,11 @@ El detalle de cada plan está en [Precios](/precios).`,
         q: "¿Qué incluye el plan Gratis?",
         a: `Hasta 3 cuentas, hasta 2 metas de ahorro, importar movimientos del banco (sin límite de importaciones) y la puntuación financiera. Puedes usarlo el tiempo que quieras, sin tarjeta.
 
-No incluye inversiones, historial de patrimonio, análisis avanzado (la página Analíticas; en Gratis aparece «Solo en Pro» y los datos se conservan), la descarga de una copia desde la aplicación, la conexión con ChatGPT, Claude o Grok Bot ni el atajo del iPhone. Si ya usabas esa conexión o el atajo en Gratis, los conservas.`,
+No incluye inversiones, historial de patrimonio, análisis avanzado (la página Analíticas; en Gratis aparece «Solo en Pro» y los datos se conservan), la descarga de una copia desde la aplicación, el Conector IA (ChatGPT, Claude y Grok Bot) ni el atajo del iPhone. Si ya usabas esa conexión o el atajo en Gratis, los conservas.`,
       },
       {
         q: "¿Qué incluye Pro?",
-        a: `Cuentas y metas de ahorro ilimitadas, inversiones, historial de patrimonio, análisis avanzado, descarga de una copia de tus datos, importar movimientos, puntuación financiera, conexión con ChatGPT, Claude o Grok Bot y el atajo del iPhone. Lo mismo en el plan mensual y en el de por vida.`,
+        a: `Cuentas y metas de ahorro ilimitadas, inversiones, historial de patrimonio, análisis avanzado con el nuevo Resumen del año, descarga de una copia de tus datos, importar movimientos, puntuación financiera, Conector IA (ChatGPT, Claude y Grok Bot) y el atajo del iPhone. Lo mismo en el plan mensual y en el de por vida.`,
       },
       {
         q: "¿El primer mes del Pro mensual es gratis?",
@@ -130,6 +131,52 @@ No incluye inversiones, historial de patrimonio, análisis avanzado (la página 
       {
         q: "¿Qué es el análisis avanzado?",
         a: `Es la página Analíticas, de Pro. En Gratis aparece «Solo en Pro» y los datos se conservan. Incluye la evolución del patrimonio y el balance mensual con objetivos; los gastos por categoría, por tienda de supermercado y por cuenta; el presupuesto frente a lo gastado; los próximos pagos y el gasto por día; necesidades frente a caprichos y la regla 50/30/20; y las categorías que suben o bajan frente a la media reciente. También son de Pro el desglose por categorías al pulsar una barra del gráfico en Inicio y descargar un resumen en PDF.`,
+      },
+    ],
+  },
+  {
+    id: "inversiones",
+    title: "Inversiones",
+    items: [
+      {
+        q: "¿Cómo añado mis inversiones a la cartera?",
+        a: "Inversiones es una función de Pro. Garra solo sirve para llevar el seguimiento: no compra ni vende nada por ti.\n\n1. Abre Inversiones y pulsa «Nueva cuenta» para crear tu cuenta de inversión (por ejemplo, tu bróker o tu cuenta de fondos).\n2. Busca la acción, el fondo o el ETF, o añádelo a mano si no aparece.\n3. Indica los datos de tu compra y la comisión, si la hubo, y pulsa «Confirmar inversión».\n4. Para añadir más inversiones a una cuenta que ya existe, pulsa «Añadir posición».\n\nSi ya tenías esa inversión antes de usar Garra, marca «¿Ya la tenías antes?». Así se guarda como punto de partida y no cuenta como aportación de este mes.",
+      },
+      {
+        q: "¿Cómo apunto una aportación a mis inversiones?",
+        a: "Si has pasado dinero desde otra cuenta a tu cuenta de inversión, apúntalo en Movimientos como «Traspaso». Después, en Inversiones, pulsa «Añadir posición» y registra la compra en esa cuenta. Si es un activo que ya tienes en la misma cuenta, la compra se suma a tu posición.\n\nSi inviertes una cantidad fija cada semana o cada mes, puedes usar «Programar aportes (DCA)» al añadir o editar la inversión. Estas aportaciones suman unidades a tu inversión, pero no descuentan el dinero de ninguna cuenta, así que apunta también el movimiento correspondiente.\n\nEn «Avanzado» puedes ver las aportaciones de los últimos 12 meses.",
+      },
+      {
+        q: "¿Cómo sigo la evolución de mi cartera?",
+        a: "En Inversiones verás lo que vale hoy tu cartera, la ganancia o pérdida y el gráfico «Evolución de la cartera». También muestra el efectivo que tienes en la cuenta y aún no has invertido. En «Avanzado» está el reparto por tipo de activo.\n\nSi vendes, abre la inversión y pulsa «Vender» para indicar cuánto vendiste y a qué precio. Desde ahí también puedes editarla o eliminarla si la apuntaste por error. Los precios son orientativos y pueden no coincidir exactamente con los de tu bróker.",
+      },
+    ],
+  },
+  {
+    id: "metas",
+    title: "Metas de ahorro",
+    items: [
+      {
+        q: "¿Cómo creo una meta de ahorro?",
+        a: "Ve a Cuentas, busca «Metas de ahorro» y pulsa «Nueva meta». Ponle un nombre (por ejemplo, «Viaje»), indica cuánto quieres ahorrar y la fecha límite, y marca la cuenta o las cuentas donde guardarás ese dinero. Pulsa «Crear».\n\nEl plan Gratis permite hasta 2 metas de ahorro. Con Pro puedes crear todas las que quieras.",
+      },
+      {
+        q: "¿Cómo añado dinero a una meta?",
+        a: "La meta suma el saldo de las cuentas que marcaste, así que no hay que apuntar el ahorro dos veces. Si pasas dinero desde otra cuenta tuya, apúntalo como «Traspaso» hacia la cuenta de la meta. Si es dinero nuevo, apúntalo como «Ingreso» en esa cuenta. Garra no mueve dinero real entre tus cuentas.",
+      },
+      {
+        q: "¿Cómo veo o cambio el progreso de una meta?",
+        a: "En Inicio y en Cuentas verás una barra con el porcentaje conseguido y lo que llevas ahorrado respecto al objetivo. Si todavía no has llegado, Garra te indica cuánto necesitas ahorrar al mes para alcanzarla en la fecha elegida. Cuando llegas al objetivo, la barra se pone verde.\n\nPara cambiar el nombre, el objetivo, la fecha o las cuentas, pulsa el nombre de la meta.",
+      },
+    ],
+  },
+  {
+    id: "resumen-anual",
+    title: "Resumen del año",
+    items: [
+      {
+        q: "¿Dónde veo el Resumen del año?",
+        a: "Es una función nueva de Pro. Abre Analíticas, despliega «Resumen del año» y elige el año. Verás tus ingresos, tus gastos, tu ahorro, los meses y gastos más destacados y, si los tienes, tus aportaciones a inversiones y tus metas. Se calcula con los movimientos que ya tienes y no cuenta los traspasos entre tus cuentas.\n\nTambién puedes descargar una tarjeta para compartirlo y ocultar las cantidades en euros si lo prefieres.",
       },
     ],
   },
@@ -226,7 +273,7 @@ Nunca te piden ni guardan las claves de tu banco. El cobro lo procesa Stripe; Ga
       },
       {
         q: "Si conecto Garra con un chat, ¿qué pasa con mis datos?",
-        a: `Los datos que consultes o apuntes a través de esa conexión salen hacia el servicio que hayas conectado (por ejemplo ChatGPT, Claude o Grok Bot) para poder atenderte. Tú decides cuándo conectar o quitar el acceso.`,
+        a: `Los datos que consultes o apuntes a través del Conector IA (ChatGPT, Claude y Grok Bot) salen hacia el servicio que hayas conectado (por ejemplo ChatGPT, Claude o Grok Bot) para poder atenderte. Tú decides cuándo conectar o quitar el acceso.`,
       },
     ],
   },

@@ -86,6 +86,7 @@ export function PaywallNotice({
           <Crown className="size-4 shrink-0" />
           {busy === "pro_monthly" ? "Abriendo…" : "Pásate a Pro · 1,99 €/mes"}
         </Button>
+        <p className="text-center text-xs text-muted-foreground">Pago seguro con Stripe. Cancela cuando quieras</p>
         <Button variant="outline" className={BUTTON_CLASS} disabled={!!busy} onClick={() => buy("pro_lifetime")}>
           {busy === "pro_lifetime" ? "Abriendo…" : "O 9,99 € de por vida"}
         </Button>

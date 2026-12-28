@@ -10,7 +10,7 @@ const OG_IMAGE = "https://www.migarra.app/opengraph-image.png"
 const CANONICAL = "https://www.migarra.app/mcp"
 
 export const metadata: Metadata = {
-  title: "Guía MCP",
+  title: "Conector IA (ChatGPT, Claude y Grok Bot)",
   description: DESCRIPTION,
   alternates: { canonical: CANONICAL },
   openGraph: {

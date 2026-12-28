@@ -30,7 +30,7 @@ export function pricingNowFromPreviewQuery(env: NodeJS.ProcessEnv | { VERCEL_ENV
   return Number.isFinite(t) ? new Date(t) : undefined
 }
 
-export const CONNECTORS_GRANDFATHER_NOTE = "Si ya usabas el MCP o el Atajo de iPhone en el plan gratis, los conservas."
+export const CONNECTORS_GRANDFATHER_NOTE = "Si ya usabas el Conector IA o el Atajo de iPhone en el plan gratis, los conservas."
 
 export function featuresFromEntitlements(entitlements: Entitlements): PricingFeature[] {
   return [
@@ -55,12 +55,16 @@ export function featuresFromEntitlements(entitlements: Entitlements): PricingFea
       included: entitlements.advancedAnalytics,
     },
     {
+      label: entitlements.advancedAnalytics ? "Nuevo: Resumen del año" : "Sin Resumen del año",
+      included: entitlements.advancedAnalytics,
+    },
+    {
       label: entitlements.export ? "Exportación" : "Sin exportación",
       included: entitlements.export,
     },
     { label: "Importar CSV", included: true },
     { label: "Puntuación financiera", included: true },
-    { label: "Conector (ChatGPT, Claude y Grok Bot)", included: entitlements.export },
+    { label: "Conector IA (ChatGPT, Claude y Grok Bot)", included: entitlements.export },
     { label: "Atajo de iPhone", included: entitlements.export },
   ]
 }

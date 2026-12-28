@@ -64,7 +64,7 @@ export default function AyudaPage() {
             <Link href="/precios" className={LINK}>Precios</Link>
             <Link href="/privacidad" className={LINK}>Privacidad</Link>
             <Link href="/terminos" className={LINK}>Condiciones</Link>
-            <Link href="/mcp" className={LINK}>MCP</Link>
+            <Link href="/mcp" className={LINK}>Conector IA</Link>
           </p>
         </header>
 

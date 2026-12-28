@@ -33,6 +33,7 @@ const FEATURES: Feature[] = [
   { icon: DeviceMobile, title: "Atajo del iPhone", text: "Apunta un gasto en dos toques desde el iPhone, sin abrir la app.", pro: true },
   { icon: ShieldCheck, title: "Privado por diseño", text: "No te pedimos las claves del banco, no vendemos datos y puedes ocultar las cifras con un toque." },
   { icon: ChartPieSlice, title: "Historial de patrimonio", text: "Mira cómo evoluciona tu patrimonio en el tiempo, no solo la cifra de hoy.", pro: true },
+  { icon: Sparkle, title: "Nuevo: Resumen del año", text: "Mira cuánto ingresaste, gastaste y ahorraste durante el año, con tus meses y gastos más destacados. Descarga una tarjeta para compartirlo.", pro: true },
   { icon: FileArrowUp, title: "Exportación", text: "Descarga una copia de tus datos desde Configuración cuando la necesites.", pro: true },
 ]
 const STEPS = [
@@ -48,7 +49,7 @@ function gratisFaqAnswer(now: Date | number = Date.now()) {
   const proPrice = offer
     ? monthly + "/mes o " + formatPriceEur(offer.salePrice) + " de por vida (oferta Black Friday hasta el lunes 30 de noviembre de 2026, 23:59, hora peninsular; después, " + lifetime + ")"
     : monthly + "/mes o " + lifetime + " pago único de por vida"
-  return "Sí. El plan gratis incluye cuentas, importar CSV y la puntuación financiera. Pro cuesta " + proPrice + ", con inversiones, historial, exportación, MCP y Atajo de iPhone."
+  return "Sí. El plan gratis incluye cuentas, importar CSV y la puntuación financiera. Pro cuesta " + proPrice + ", con inversiones, historial, Resumen del año, exportación, Conector IA (ChatGPT, Claude y Grok Bot) y Atajo de iPhone. Primer mes gratis en el Pro mensual; después, " + monthly + "/mes. Puedes cancelar cuando quieras."
 }
 
 const BTN = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-bold transition-[filter,transform] active:scale-[0.98]"
@@ -82,7 +83,7 @@ export default function Landing() {
 
         <header className="grid items-center gap-10 pb-10 pt-6 lg:grid-cols-[1fr_1.1fr] lg:pt-14">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F5A52440] bg-[#F5A5241a] px-3 py-1 text-[13px] font-bold text-[#F5A524]"><Sparkle weight="duotone" className="size-4" />Empieza gratis · Pro desde 1,99 €/mes</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F5A52440] bg-[#F5A5241a] px-3 py-1 text-[13px] font-bold text-[#F5A524]"><Sparkle weight="duotone" className="size-4" />Pro mensual: primer mes gratis</span>
             <h1 className="my-4 text-[2.4rem] font-extrabold leading-[1.05] tracking-tight sm:text-[3.5rem]">Todo tu dinero, <span className="text-[#F5A524]">claro</span> y en un solo sitio.</h1>
             <p className="max-w-[520px] text-[17px] text-[#C3CAD3] sm:text-[19px]">Garra junta tus cuentas, gastos, inversiones, bienes y deudas para que sepas cuánto tienes de verdad y a dónde va cada euro. Sin conectar tu banco.</p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -160,6 +161,20 @@ export default function Landing() {
         </div>
       </section>
 
+      <section className="py-14" aria-labelledby="planes-portada">
+        <div className="mx-auto max-w-[820px] px-5">
+          <div className="rounded-[24px] border border-[#F5A52455] bg-[#151B23] px-5 py-10 text-center sm:px-8">
+            <p className="inline-flex rounded-full border border-[#F5A52455] bg-[#F5A5241a] px-3 py-1 text-sm font-bold text-[#F5A524]">Primer mes gratis</p>
+            <h2 id="planes-portada" className="mt-4 text-[1.75rem] font-extrabold tracking-tight sm:text-4xl">Prueba Garra Pro</h2>
+            <p className="mx-auto mt-3 max-w-[560px] text-[17px] leading-7 text-[#C3CAD3]">Incluye el nuevo Resumen del año, inversiones, historial de patrimonio y Conector IA (ChatGPT, Claude y Grok Bot).</p>
+            <p className="mt-4 text-[17px] font-bold">Pro mensual: {formatPriceEur(PRICES_EUR.pro_monthly)}/mes después del primer mes gratis</p>
+            <Link href="/precios" className={PRI + " mt-5 w-full sm:w-auto"}>Ver planes Pro</Link>
+            <p className="mt-3 text-sm text-[#8C96A3]">Pago seguro con Stripe. Cancela cuando quieras</p>
+            <p className="mx-auto mt-6 max-w-[480px] border-t border-[#232B36] pt-5 text-[15px] text-[#C3CAD3]">¿Prefieres un pago único? Pro de por vida por {formatPriceEur(PRICES_EUR.pro_lifetime)}. También puedes seguir usando el plan Gratis.</p>
+          </div>
+        </div>
+      </section>
+
       <section className="py-14" aria-labelledby="faq">
         <div className="mx-auto max-w-[820px] px-5">
           <h2 id="faq" className="text-[1.75rem] font-extrabold tracking-tight sm:text-4xl">Preguntas frecuentes</h2>
@@ -203,7 +218,7 @@ export default function Landing() {
             <span>Contacto · <span className="font-semibold text-[#F5A524]">contacto@migarra.app</span></span>
           </a>
           <Link href="/precios" className="hover:text-[#EEF1F4]">Precios</Link>
-          <Link href="/mcp" className="hover:text-[#EEF1F4]">MCP</Link>
+          <Link href="/mcp" className="hover:text-[#EEF1F4]">Conector IA</Link>
           <Link href="/ayuda" className="hover:text-[#EEF1F4]">Ayuda</Link>
           <Link href="/privacidad" className="hover:text-[#EEF1F4]">Privacidad</Link>
           <Link href="/terminos" className="hover:text-[#EEF1F4]">Condiciones de uso</Link>

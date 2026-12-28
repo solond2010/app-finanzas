@@ -17,7 +17,7 @@ import {
 import { LifetimePromoCta } from "@/components/billing/lifetime-promo-cta"
 
 const TITLE = "Precios · Garra"
-const DESCRIPTION = "Empieza gratis. Pasa a Pro cuando quieras cuentas ilimitadas, MCP, Atajo de iPhone, inversiones, historial y exportación."
+const DESCRIPTION = "Empieza gratis. Pasa a Pro cuando quieras cuentas ilimitadas, el nuevo Resumen del año, Conector IA (ChatGPT, Claude y Grok Bot), Atajo de iPhone, inversiones, historial y exportación."
 const OG_IMAGE = "https://www.migarra.app/opengraph-image.png"
 const SIGNUP = "/login?modo=registro"
 
@@ -101,7 +101,7 @@ export default async function PreciosPage({
             unit="/ mes"
             note={catalog.monthlyNote}
             features={catalog.proFeatures}
-            cta={<Link href={proHref} className={GOLD_LG}>Hazte Pro</Link>}
+            cta={<><Link href={proHref} className={GOLD_LG}>Hazte Pro</Link><p className="mt-2 text-center text-xs leading-5 text-[#8C96A3]">Pago seguro con Stripe. Cancela cuando quieras</p></>}
           />
           <PlanCard
             badge="Pago único"
@@ -116,7 +116,7 @@ export default async function PreciosPage({
           />
         </section>
 
-        <p className="mx-auto max-w-2xl pb-2 text-center text-sm leading-6 text-[#8C96A3]">{catalog.connectorsNote} Más detalles en <Link href="/mcp" className="font-semibold text-[#F5A524] hover:underline">/mcp</Link>.</p>
+        <p className="mx-auto max-w-2xl pb-2 text-center text-sm leading-6 text-[#8C96A3]">{catalog.connectorsNote} Más detalles en la <Link href="/mcp" className="font-semibold text-[#F5A524] hover:underline">guía del Conector IA</Link>.</p>
 
         <section className="mx-auto max-w-[720px] pb-2 pt-7">
           <h2 className="mb-3.5 text-center font-heading text-[1.35rem] font-extrabold tracking-tight">Preguntas frecuentes</h2>
@@ -147,7 +147,7 @@ export default async function PreciosPage({
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#232B36] pb-10 pt-6 text-sm text-[#8C96A3]">
           <span className="flex items-center gap-2 font-semibold"><GarraMark className="size-6" />Garra · migarra.app</span>
           <nav className="flex flex-wrap items-center gap-5" aria-label="Legal">
-            <Link href="/mcp" className="hover:text-[#EEF1F4]">MCP</Link>
+            <Link href="/mcp" className="hover:text-[#EEF1F4]">Conector IA</Link>
             <Link href="/ayuda" className="hover:text-[#EEF1F4]">Ayuda</Link>
             <Link href="/privacidad" className="hover:text-[#EEF1F4]">Privacidad</Link>
             <Link href="/terminos" className="hover:text-[#EEF1F4]">Condiciones de uso</Link>

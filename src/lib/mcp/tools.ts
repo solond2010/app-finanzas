@@ -443,7 +443,7 @@ export async function deleteTransactionTool(
   if (!tx) return { ok: false, status: 404, error: "El movimiento no existe" }
 
   if (tx.id.startsWith("init_") || tx.id.startsWith("adj_")) {
-    return { ok: false, status: 400, error: "Es un saldo inicial o un ajuste de saldo, no un movimiento normal. No se puede borrar desde el conector." }
+    return { ok: false, status: 400, error: "Es un saldo inicial o un ajuste de saldo, no un movimiento normal. No se puede borrar desde el Conector IA." }
   }
 
   const tags = tx.tags ?? []

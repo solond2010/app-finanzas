@@ -15,7 +15,7 @@ describe("tarjeta Conectar con ChatGPT, Claude o Grok Bot", () => {
     const html = renderToStaticMarkup(
       <McpConnectCardView tokens={[]} connectorsPublic={false} />,
     )
-    expect(html).toContain("Conectar con ChatGPT, Claude o Grok Bot")
+    expect(html).toContain("Conector IA (ChatGPT, Claude y Grok Bot)")
     expect(html).toContain("Ver guía")
     expect(html).toContain('href="/mcp"')
     expect(html).toContain(MCP_ENDPOINT_URL)

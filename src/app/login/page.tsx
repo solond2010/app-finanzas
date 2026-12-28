@@ -1,4 +1,5 @@
 import { Suspense } from "react"
+import type { Metadata } from "next"
 import { isSupabaseAuthEnabled } from "@/lib/auth-mode"
 import { isGoogleAuthAvailable } from "@/lib/server/google-auth"
 import { PasswordLoginForm } from "./password-login-form"
@@ -8,6 +9,11 @@ import { RecoveryHashRedirect } from "@/components/auth/recovery-hash-redirect"
 
 // El modo (contraseña única o cuentas) se decide en el servidor en cada
 // petición, según AUTH_MODE. Ver src/lib/auth-mode.ts.
+export const metadata: Metadata = {
+  title: "Entrar",
+  description: "Entra en tu cuenta de Garra o crea una gratis para llevar tus cuentas, gastos e inversiones en un solo sitio.",
+}
+
 export const dynamic = "force-dynamic"
 
 export default async function LoginPage() {

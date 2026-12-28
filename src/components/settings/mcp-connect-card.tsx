@@ -59,7 +59,7 @@ export function McpConnectCardView({
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-base font-semibold">
           <KeyRound className="h-4 w-4" />
-          Conectar con ChatGPT, Claude o Grok Bot
+          Conector IA (ChatGPT, Claude y Grok Bot)
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -70,7 +70,7 @@ export function McpConnectCardView({
           </Link>
         </p>
         {!access ? (
-          <ProOnlyNotice description="El MCP está en Pro. Si ya lo usabas en el plan gratis, lo conservas." />
+          <ProOnlyNotice description="El Conector IA está en Pro. Si ya lo usabas en el plan gratis, lo conservas." />
         ) : null}
 
         <div className="space-y-2 rounded-2xl bg-muted/30 p-3 ring-1 ring-border/20 sm:p-4">

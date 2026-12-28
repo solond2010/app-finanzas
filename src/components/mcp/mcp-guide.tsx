@@ -51,11 +51,11 @@ export function McpGuide({ proHref }: { proHref: string }) {
           <p className="inline-flex rounded-full border border-[#F5A52440] bg-[#F5A5241a] px-3 py-1 text-[13px] font-bold text-[#F5A524]">Solo en Pro</p>
           <h1 className="mt-4 font-heading text-[2rem] font-extrabold leading-[1.05] tracking-tight sm:text-[3rem]">Conecta Garra a ChatGPT, Claude o Grok Bot</h1>
           <p className="mx-auto mt-4 max-w-xl text-[17px] leading-7 text-[#C3CAD3]">
-            Tres pasos (aquí, con ChatGPT). Luego apuntas gastos o importas un Excel desde el chat. La URL es la misma en Claude y Grok Bot.
+            El Conector IA (ChatGPT, Claude y Grok Bot) une Garra con tu asistente. Usa MCP, el sistema que permite a estos asistentes conectarse con otras aplicaciones. En tres pasos (aquí, con ChatGPT) podrás apuntar gastos o importar un Excel desde el chat. La URL es la misma en Claude y Grok Bot.
           </p>
         </header>
 
-        <section className="rounded-[18px] border border-[#232B36] bg-[#151B23] p-4 sm:p-5" aria-label="URL del servidor MCP">
+        <section className="rounded-[18px] border border-[#232B36] bg-[#151B23] p-4 sm:p-5" aria-label="URL del Conector IA">
           <p className="text-sm font-semibold">URL del servidor</p>
           <div className="mt-2">
             <CopyMcpUrlButton url={MCP_ENDPOINT_URL} />
@@ -101,7 +101,7 @@ export function McpGuide({ proHref }: { proHref: string }) {
         </section>
 
         <section className="my-8 rounded-[24px] border border-[#F5A52433] bg-gradient-to-br from-[#1A1610] to-[#151B23] px-5 py-10 text-center">
-          <h2 className="font-heading text-[1.5rem] font-extrabold tracking-tight sm:text-[2rem]">El MCP es una función de Pro</h2>
+          <h2 className="font-heading text-[1.5rem] font-extrabold tracking-tight sm:text-[2rem]">El Conector IA es una función de Pro</h2>
           <p className="mx-auto mt-2 max-w-md text-[15px] leading-6 text-[#8C96A3]">
             Si ya lo usabas en el plan gratis, lo conservas.
           </p>

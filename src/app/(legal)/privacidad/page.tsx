@@ -1,14 +1,14 @@
 import type { Metadata } from "next"
 import { LegalPage } from "../legal-page"
 
-export const metadata: Metadata = { title: "Política de privacidad" }
+export const metadata: Metadata = { title: "Política de privacidad", description: "Consulta qué datos guarda Garra, para qué los usa, cuánto tiempo los conserva y cómo ejercer tus derechos o borrar tu cuenta." }
 
 export default function PrivacidadPage() {
   return (
     <LegalPage title="Política de privacidad" intro="Garra es una app para llevar tus finanzas personales. Aquí te contamos, sin letra pequeña, qué datos guardamos, para qué y qué puedes hacer con ellos.">
       <section>
         <h2>Quién es el responsable</h2>
-        <p>Garra es un proyecto personal en fase beta, gestionado por su creador. Para cualquier cuestión sobre tus datos o para ejercer tus derechos, el canal oficial de soporte es <a className="text-primary hover:underline" href="mailto:contacto@migarra.app">contacto@migarra.app</a>. Si no puedes entrar en tu cuenta, escríbenos ahí e indica el email de esa cuenta. No te pediremos la contraseña, ni los datos de tu tarjeta, ni las claves de tu banco. En la app también está <strong>«Enviar comentario»</strong> (menú lateral o «Más» en el móvil; también funciona en la demo), pero el canal oficial es el email.</p>
+        <p>Garra es un proyecto personal en fase de pruebas, gestionado por su creador. Para cualquier cuestión sobre tus datos o para ejercer tus derechos, el canal oficial de soporte es <a className="text-primary hover:underline" href="mailto:contacto@migarra.app">contacto@migarra.app</a>. Si no puedes entrar en tu cuenta, escríbenos ahí e indica el email de esa cuenta. No te pediremos la contraseña, ni los datos de tu tarjeta, ni las claves de tu banco. En la app también está <strong>«Enviar comentario»</strong> (menú lateral o «Más» en el móvil; también funciona en la demo), pero el canal oficial es el email.</p>
       </section>
       <section>
         <h2>Qué datos guardamos</h2>
@@ -24,7 +24,7 @@ export default function PrivacidadPage() {
         <h2>Para qué los usamos</h2>
         <p>Solo para que la app funcione: mostrarte tus cuentas, gráficos y resúmenes, y mejorar Garra con tus comentarios. <strong>No vendemos tus datos ni los cedemos a terceros para publicidad.</strong> Para saber qué páginas se visitan usamos la analítica de visitas de Vercel: no utiliza cookies y solo trabaja con datos agregados y anónimos, sin identificarte.</p>
         <p>Si te haces Pro, el cobro lo procesa <strong>Stripe</strong>, que actúa como encargado del pago. Garra no guarda los datos de tu tarjeta.</p>
-        <p>Si conectas el <strong>MCP</strong> (por ejemplo con ChatGPT, Claude o Grok Bot), los datos que consultes o apuntes a través de esa conexión salen hacia ese servicio para poder atenderte. Tú decides cuándo conectar o revocar el acceso. Si ya lo usabas en el plan gratis, lo conservas.</p>
+        <p>Si usas el <strong>Conector IA (ChatGPT, Claude y Grok Bot)</strong>, los datos que consultes o apuntes a través de esa conexión salen hacia ese servicio para poder atenderte. Tú decides cuándo conectar o revocar el acceso. Si ya lo usabas en el plan gratis, lo conservas.</p>
       </section>
       <section>
         <h2>Dónde se guardan</h2>
