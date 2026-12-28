@@ -101,7 +101,7 @@ El enlace sirve una sola vez y caduca al cabo de un tiempo (normalmente 1 hora).
         q: "¿Qué planes hay y cuánto cuestan?",
         a: `- **Gratis**: 0 € para siempre, sin tarjeta.
 - **Pro mensual**: 1,99 € al mes. El primer mes es gratis; a partir del segundo mes se cobra 1,99 € al mes. Puedes cancelar cuando quieras.
-- **Pro de por vida**: 14,99 € en un solo pago.
+- **Pro de por vida**: 9,99 € en un solo pago.
 
 El detalle de cada plan está en [Precios](/precios).`,
       },

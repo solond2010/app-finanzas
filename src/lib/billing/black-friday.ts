@@ -1,10 +1,10 @@
 // Oferta flash Black Friday 2026: 5 € de descuento en el Pro vitalicio.
 // El servidor solo aplica el cupón de Stripe dentro de esta ventana;
-// fuera de ella el precio vuelve solo a PRICES_EUR.pro_lifetime.
+// fuera de ella se usa el precio actual de PRICES_EUR.pro_lifetime.
 // Checkout no combina discounts[] y allow_promotion_codes: priorizamos
 // el descuento automático. No hay código que el cliente tenga que escribir.
 
-import { PRICES_EUR, type CheckoutOption } from "./plans"
+import type { CheckoutOption } from "./plans"
 
 /** Id del cupón en Stripe (test y live). Hay que crearlo antes de la oferta. */
 export const BLACK_FRIDAY_COUPON_ID = "BLACKFRIDAY"
@@ -48,7 +48,7 @@ export function isBlackFridayLifetimeActive(now: Date | number = Date.now()): bo
 
 export function blackFridayLifetimeOffer(now: Date | number = Date.now()): BlackFridayLifetimeOffer | null {
   if (!isBlackFridayLifetimeActive(now)) return null
-  const listPriceEur = PRICES_EUR.pro_lifetime
+  const listPriceEur = 14.99 // Precio histórico durante el Black Friday de 2026.
   return {
     couponId: BLACK_FRIDAY_COUPON_ID,
     listPriceEur,

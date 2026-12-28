@@ -9,7 +9,7 @@ import { checkoutPromoCouponParams } from "./tigredirecto"
 const lastOfferInstant = new Date("2026-11-30T22:59:59.999Z") // 30 nov 23:59:59.999 Madrid
 const firstFullPriceInstant = new Date("2026-11-30T23:00:00.000Z") // 1 dic 00:00:00 Madrid
 
-describe("corte del Black Friday: de 9,99 € a 14,99 € sin desplegar", () => {
+describe("corte del Black Friday y precio directo actual", () => {
   it("el corte es el 30 nov 23:00 UTC", () => {
     expect(BLACK_FRIDAY_END_UTC).toBe("2026-11-30T23:00:00.000Z")
   })
@@ -23,26 +23,26 @@ describe("corte del Black Friday: de 9,99 € a 14,99 € sin desplegar", () => 
   it("hasta el último instante: 9,99 € en pantalla y cupón BLACKFRIDAY en Checkout", () => {
     const catalog = pricingCatalog({ now: lastOfferInstant })
     expect(catalog.lifetimeSalePrice).toMatch(/^9,99/)
-    expect(catalog.lifetimePrice).toMatch(/^14,99/)
+    expect(catalog.lifetimePrice).toMatch(/^9,99/)
     expect(catalog.lifetimeOffer?.notice).toBe(BLACK_FRIDAY_NOTICE)
     expect(checkoutCouponParams("pro_lifetime", lastOfferInstant)).toEqual({ "discounts[0][coupon]": "BLACKFRIDAY" })
   })
 
-  it("desde las 00:00 del 1 dic: solo 14,99 €, sin oferta y sin cupón automático", () => {
+  it("desde las 00:00 del 1 dic: precio actual de 9,99 €, sin oferta y sin cupón automático", () => {
     const catalog = pricingCatalog({ now: firstFullPriceInstant })
     expect(catalog.lifetimeSalePrice).toBeNull()
     expect(catalog.lifetimeOffer).toBeNull()
-    expect(catalog.lifetimePrice).toMatch(/^14,99/)
+    expect(catalog.lifetimePrice).toMatch(/^9,99/)
     expect(publicLifetimeOffer(firstFullPriceInstant)).toBeNull()
     expect(checkoutCouponParams("pro_lifetime", firstFullPriceInstant)).toEqual({})
     expect(checkoutPromoCouponParams("pro_lifetime", "", firstFullPriceInstant)).toEqual({ ok: true, params: {}, couponId: null })
   })
 
-  it("después del corte, el código de los directos sigue aplicándose (5 € menos sobre 14,99 €)", () => {
+  it("después del corte, el código de los directos ya no aplica ningún descuento", () => {
     expect(checkoutPromoCouponParams("pro_lifetime", " tigredirecto ", firstFullPriceInstant)).toEqual({
       ok: true,
-      params: { "discounts[0][coupon]": "TIGREDIRECTO" },
-      couponId: "TIGREDIRECTO",
+      params: {},
+      couponId: null,
     })
   })
 })

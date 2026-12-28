@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 import { decideStripeWebhook, mergePlanPatch } from "./webhook-plan"
-import { PRICES_EUR } from "./plans"
 import {
   BLACK_FRIDAY_COUPON_ID,
   BLACK_FRIDAY_END_UTC,
@@ -39,14 +38,14 @@ describe("oferta Black Friday del vitalicio", () => {
       const offer = blackFridayLifetimeOffer(when)
       expect(offer).toMatchObject({
         couponId: BLACK_FRIDAY_COUPON_ID,
-        listPriceEur: PRICES_EUR.pro_lifetime,
-        salePriceEur: Number((PRICES_EUR.pro_lifetime - BLACK_FRIDAY_OFF_EUR).toFixed(2)),
+        listPriceEur: 14.99,
+        salePriceEur: Number((14.99 - BLACK_FRIDAY_OFF_EUR).toFixed(2)),
         notice: BLACK_FRIDAY_NOTICE,
         redeemByUnix: BLACK_FRIDAY_REDEEM_BY_UNIX,
       })
       expect(offer?.salePriceEur).toBe(9.99)
       expect(publicLifetimeOffer(when)).toEqual({
-        listPrice: PRICES_EUR.pro_lifetime,
+        listPrice: 14.99,
         salePrice: 9.99,
         notice: BLACK_FRIDAY_NOTICE,
       })
@@ -79,7 +78,7 @@ describe("webhook con el importe rebajado", () => {
         object: {
           payment_status: "paid",
           mode: "payment",
-          amount_subtotal: 1499,
+          amount_subtotal: 999,
           amount_total: 999,
           currency: "eur",
           client_reference_id: "user-bf",

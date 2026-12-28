@@ -9,7 +9,7 @@ import { decideStripeWebhook, mergePlanPatch, withCheckoutPeriodEnd } from "./we
 describe("planes", () => {
   it("expone los precios acordados y no ofrece el plan anual", () => {
     expect(PRICES_EUR.pro_monthly).toBe(1.99)
-    expect(PRICES_EUR.pro_lifetime).toBe(14.99)
+    expect(PRICES_EUR.pro_lifetime).toBe(9.99)
     expect(normalizeCheckoutOption("pro_yearly")).toBeNull()
     expect(isCheckoutOption("pro_yearly")).toBe(false)
     expect(normalizeCheckoutOption("founder")).toBe("pro_lifetime")

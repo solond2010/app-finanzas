@@ -1,6 +1,6 @@
 // Planes de Garra. Todo esto solo limita algo cuando PAYMENTS_ENABLED="true";
 // mientras el interruptor esté apagado, todo el mundo tiene acceso completo.
-// Oferta actual: Pro 1,99 €/mes o 14,99 € pago único vitalicio. El plan anual
+// Oferta actual: Pro 1,99 €/mes o 9,99 € pago único vitalicio. El plan anual
 // dejó de ofrecerse; un derecho Pro ya concedido no se revoca por eso.
 
 export type Plan = "free" | "pro" | "founder"
@@ -12,7 +12,7 @@ export const FREE_MAX_ACCOUNTS = 3
 export const FREE_MAX_GOALS = 2
 export const FIRST_FIFTY_LIMIT = 50
 
-export const PRICES_EUR: Record<CheckoutOption, number> = { pro_monthly: 1.99, pro_lifetime: 14.99 }
+export const PRICES_EUR: Record<CheckoutOption, number> = { pro_monthly: 1.99, pro_lifetime: 9.99 }
 
 export type PlanSource = "early_access" | "first_fifty" | "manual" | "admin_grant" | "stripe"
 

@@ -47,7 +47,7 @@ function gratisFaqAnswer(now: Date | number = Date.now()) {
   const offer = publicLifetimeOffer(now)
   const proPrice = offer
     ? monthly + "/mes o " + formatPriceEur(offer.salePrice) + " de por vida (oferta Black Friday hasta el lunes 30 de noviembre de 2026, 23:59, hora peninsular; después, " + lifetime + ")"
-    : monthly + "/mes o " + lifetime + " de por vida"
+    : monthly + "/mes o " + lifetime + " pago único de por vida"
   return "Sí. El plan gratis incluye cuentas, importar CSV y la puntuación financiera. Pro cuesta " + proPrice + ", con inversiones, historial, exportación, MCP y Atajo de iPhone."
 }
 

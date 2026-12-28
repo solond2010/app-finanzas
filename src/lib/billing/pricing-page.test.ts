@@ -16,7 +16,7 @@ describe("página de precios", () => {
     expect(catalog.monthlyPrice).toBe(formatPriceEur(PRICES_EUR.pro_monthly))
     expect(catalog.lifetimePrice).toBe(formatPriceEur(PRICES_EUR.pro_lifetime))
     expect(catalog.monthlyPrice).toMatch(/1,99/)
-    expect(catalog.lifetimePrice).toMatch(/14,99/)
+    expect(catalog.lifetimePrice).toMatch(/9,99/)
   })
 
   it("describe Gratis y Pro a partir de entitlementsFor", () => {
@@ -65,7 +65,7 @@ describe("página de precios", () => {
     expect(during.lifetimePrice).toBe(formatPriceEur(PRICES_EUR.pro_lifetime))
     expect(during.lifetimeSalePrice).toBe(formatPriceEur(9.99))
     expect(during.lifetimeOffer).toEqual({
-      listPrice: PRICES_EUR.pro_lifetime,
+      listPrice: 14.99,
       salePrice: 9.99,
       notice: BLACK_FRIDAY_NOTICE,
     })

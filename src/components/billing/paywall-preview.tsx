@@ -87,7 +87,7 @@ export function PaywallNotice({
           {busy === "pro_monthly" ? "Abriendo…" : "Pásate a Pro · 1,99 €/mes"}
         </Button>
         <Button variant="outline" className={BUTTON_CLASS} disabled={!!busy} onClick={() => buy("pro_lifetime")}>
-          {busy === "pro_lifetime" ? "Abriendo…" : "O 14,99 € de por vida"}
+          {busy === "pro_lifetime" ? "Abriendo…" : "O 9,99 € de por vida"}
         </Button>
       </div>
       <p className="mt-3 text-pretty break-words text-center text-[11px] text-muted-foreground">Tus datos no se borran; solo se desbloquean con Pro.</p>
