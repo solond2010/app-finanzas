@@ -11,7 +11,7 @@ describe("FAQ pública de /ayuda", () => {
 
   it("no menciona Black Friday, códigos, reembolsos, IVA ni un nombre personal", () => {
     expect(all).not.toMatch(/black\s*friday/i)
-    expect(all).not.toMatch(/tigredirecto/i)
+    expect(all).not.toMatch(/c[oó]digos?\s+(?:de\s+descuento|promocional(?:es)?)/i)
     expect(all).not.toMatch(/reembolso/i)
     expect(all).not.toMatch(/desistimiento/i)
     expect(all).not.toMatch(/\bIVA\b/)

@@ -3,7 +3,6 @@ import nextConfig from "../../../next.config"
 import { isPublicAuthPath } from "../auth-mode"
 import { BLACK_FRIDAY_END_UTC, BLACK_FRIDAY_NOTICE, checkoutCouponParams, publicLifetimeOffer } from "./black-friday"
 import { pricingCatalog } from "./pricing-page"
-import { checkoutPromoCouponParams } from "./tigredirecto"
 
 // Corte: 1 dic 2026 00:00 en Madrid (UTC+1) = 30 nov 23:00 UTC. Sin despliegue a medianoche.
 const lastOfferInstant = new Date("2026-11-30T22:59:59.999Z") // 30 nov 23:59:59.999 Madrid
@@ -35,16 +34,8 @@ describe("corte del Black Friday y precio directo actual", () => {
     expect(catalog.lifetimePrice).toMatch(/^9,99/)
     expect(publicLifetimeOffer(firstFullPriceInstant)).toBeNull()
     expect(checkoutCouponParams("pro_lifetime", firstFullPriceInstant)).toEqual({})
-    expect(checkoutPromoCouponParams("pro_lifetime", "", firstFullPriceInstant)).toEqual({ ok: true, params: {}, couponId: null })
   })
 
-  it("después del corte, el código de los directos ya no aplica ningún descuento", () => {
-    expect(checkoutPromoCouponParams("pro_lifetime", " tigredirecto ", firstFullPriceInstant)).toEqual({
-      ok: true,
-      params: {},
-      couponId: null,
-    })
-  })
 })
 
 describe("ayuda pública", () => {
