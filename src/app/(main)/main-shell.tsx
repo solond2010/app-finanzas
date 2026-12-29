@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils"
 import { ensureLocalCacheOwnerOnce } from "@/lib/local-owner"
 import { enableDemoMode } from "@/lib/demo/runtime"
 import { DemoProvider } from "@/lib/demo/context"
+import { CategoryRulesLoader } from "@/lib/use-category-rules"
 import { DemoBanner } from "@/components/demo/demo-banner"
 import { FeedbackNotificationsProvider } from "@/components/feedback/feedback-notifications"
 
@@ -32,7 +33,7 @@ function MainInner({ children, demo, showAdminNav }: { children: React.ReactNode
   return (
     <div className="flex min-h-svh overflow-x-clip">
       <Sidebar showAdminNav={showAdminNav} />
-      <div className={cn("flex min-w-0 flex-1 flex-col transition-[margin]", open ? "lg:ml-52" : "lg:ml-16")}>
+      <div className={cn("flex min-w-0 flex-1 flex-col transition-[margin] duration-[120ms]", open ? "lg:ml-52" : "lg:ml-16")}>
         {demo && <DemoBanner />}
         <main className={cn(
           // lg:pb-24: deja sitio al FAB (56px + margen) para que al llegar al
@@ -65,6 +66,7 @@ export function MainShell({ children, demo, showAdminNav = false }: { children: 
   }
   return (
     <DemoProvider demo={demo}>
+    <CategoryRulesLoader />
     <FinanceProvider>
       <InvestmentsProvider>
         <ToastProvider>

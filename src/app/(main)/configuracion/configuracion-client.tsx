@@ -19,6 +19,7 @@ import { AccountSettings } from "@/components/settings/account-settings"
 import { FeedbackCard } from "@/components/settings/feedback-card"
 import { DeleteAccountCard } from "@/components/settings/delete-account-card"
 import { PlanCard } from "@/components/settings/plan-card"
+import { CategoryRulesCard } from "@/components/settings/category-rules-card"
 import { McpConnectCard } from "@/components/settings/mcp-connect-card"
 import { CategoryIcon } from "@/components/icons/category-icon"
 import { CategoryIconPicker } from "@/components/categories/category-icon-picker"
@@ -183,7 +184,7 @@ export default function ConfiguracionPage({ adminSettings = null }: { adminSetti
   }
 
   return (
-    <div className="content-fade space-y-6 sm:space-y-7">
+    <div className="content-fade space-y-6 pb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+5rem)] sm:space-y-7 lg:pb-0">
       {/* Misma cabecera que el resto de páginas (etiqueta + título + subtítulo). */}
       <header>
         <p className="page-section-label">Ajustes</p>
@@ -215,8 +216,8 @@ export default function ConfiguracionPage({ adminSettings = null }: { adminSetti
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <div className="inline-flex rounded-full bg-muted/60 p-0.5 text-xs font-semibold">
-                <button onClick={() => setNewCatKind("gasto")} className={cn("rounded-full px-3 py-1 transition-colors", newCatKind === "gasto" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>Gasto</button>
-                <button onClick={() => setNewCatKind("ingreso")} className={cn("rounded-full px-3 py-1 transition-colors", newCatKind === "ingreso" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>Ingreso</button>
+                <button onClick={() => setNewCatKind("gasto")} className={cn("rounded-full px-3 py-1 transition-colors duration-[120ms]", newCatKind === "gasto" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>Gasto</button>
+                <button onClick={() => setNewCatKind("ingreso")} className={cn("rounded-full px-3 py-1 transition-colors duration-[120ms]", newCatKind === "ingreso" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>Ingreso</button>
               </div>
               <div className="flex gap-2">
                 <button
@@ -225,7 +226,7 @@ export default function ConfiguracionPage({ adminSettings = null }: { adminSetti
                   aria-expanded={newCatPicker}
                   aria-label="Elegir icono de la nueva categoría"
                   title="Elegir icono"
-                  className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors", newCatPicker ? "border-primary/60 bg-primary/10" : "border-border bg-background/40 hover:bg-muted/70")}
+                  className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors duration-[120ms]", newCatPicker ? "border-primary/60 bg-primary/10" : "border-border bg-background/40 hover:bg-muted/70")}
                 >
                   <CategoryIcon name={newCat} icon={newCatIcon} className="size-4" />
                 </button>
@@ -259,7 +260,7 @@ export default function ConfiguracionPage({ adminSettings = null }: { adminSetti
                           <CategoryIcon name={cat.name} icon={cat.icon} color={cat.color} className="size-3.5" />
                           <span>{cat.name}</span>
                           <button onClick={() => { setEditingId(cat.id); setEditingName(cat.name); setEditingIcon(cat.icon ?? null) }} aria-label={`Editar categoría ${cat.name}`} className="opacity-50 hover:opacity-100"><Pencil className="h-3 w-3" /></button>
-                          <button onClick={() => deleteCategory(cat.id, cat.name)} className="opacity-40 group-hover:opacity-100 transition-opacity hover:opacity-100 cursor-pointer" aria-label={`Eliminar categoría ${cat.name}`}>
+                          <button onClick={() => deleteCategory(cat.id, cat.name)} className="opacity-40 group-hover:opacity-100 transition-opacity duration-[120ms] hover:opacity-100 cursor-pointer" aria-label={`Eliminar categoría ${cat.name}`}>
                             <Trash2 className="h-3 w-3" />
                           </button>
                         </div>
@@ -272,6 +273,7 @@ export default function ConfiguracionPage({ adminSettings = null }: { adminSetti
             </div>
           </CardContent>
         </Card>
+        <CategoryRulesCard />
         <Dialog open={editingCategory !== null} onOpenChange={(open) => { if (!open) setEditingId(null) }}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
@@ -362,7 +364,7 @@ export default function ConfiguracionPage({ adminSettings = null }: { adminSetti
                         const accountId = finding.refs?.[index]
                         return <li key={`${finding.code}-${index}`} className="break-words">{accountId ? <Link href={`/cuentas/${encodeURIComponent(accountId)}`} className="underline decoration-amber-500/40 underline-offset-2 hover:text-amber-900 dark:hover:text-amber-100">{detail}</Link> : detail}</li>
                       })}</ul> : null}
-                      {reviewLink && <Link href={reviewLink.href} className="mt-1 inline-flex min-h-8 items-center rounded-lg px-2 font-semibold text-amber-800 underline decoration-amber-500/40 underline-offset-2 transition-colors hover:bg-amber-500/10 dark:text-amber-200">{reviewLink.label}</Link>}
+                      {reviewLink && <Link href={reviewLink.href} className="mt-1 inline-flex min-h-8 items-center rounded-lg px-2 font-semibold text-amber-800 underline decoration-amber-500/40 underline-offset-2 transition-colors duration-[120ms] hover:bg-amber-500/10 dark:text-amber-200">{reviewLink.label}</Link>}
                     </li>
                   })}</ul>}
                 </div>

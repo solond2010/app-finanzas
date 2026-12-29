@@ -189,6 +189,11 @@ export function guessMapping(headerRaw: string[], sample: string[][]): ColumnMap
 export function readBankCsv(text: string): BankTable | null {
   const delimiter = detectBankDelimiter(text)
   const all = parseCsv(text, delimiter).map((r) => r.map((c) => c.trim()))
+  return tableFromRows(all, delimiter)
+}
+
+/** Igual que readBankCsv, pero partiendo de filas ya separadas (p. ej. de un Excel). */
+export function tableFromRows(all: string[][], delimiter = ","): BankTable | null {
   if (all.length < 2) return null
   let headerIndex = all.findIndex((r, i) => i < 40 && r.filter((c) => HEADER_WORDS.test(norm(c))).length >= 2)
   if (headerIndex < 0) headerIndex = -1

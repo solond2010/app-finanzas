@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { AlertCircle, Check, Plus, X } from "@/components/icons"
+import { AlertCircle, Check, Plus, Sparkles, X } from "@/components/icons"
 import { ArrowRightLeft, ArrowsLeftRight, HandCoins, Receipt, Repeat2 } from "@/components/icons"
 import { useToast } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
@@ -26,6 +26,9 @@ import { parseAmount } from "@/lib/validation"
 import { localDateKey } from "@/lib/date-utils"
 import { formatMoney, currencySymbol, type CurrencyCode } from "@/lib/currency"
 import { recurringTag, type RecurringFrequency } from "@/lib/calculations"
+import { suggestForNewMovement } from "@/lib/category-rules"
+import { useCategoryRules } from "@/lib/use-category-rules"
+import { isProAccess, usePlan } from "@/lib/billing/use-plan"
 import { Sensitive } from "@/components/shared/sensitive"
 import { AccountDot } from "@/components/dashboard/account-dot"
 import { AccountLogo } from "@/components/dashboard/account-logo"
@@ -188,7 +191,15 @@ function UnifiedMovementForm({
   const [tienda, setTienda] = useState("")
   const rememberedShopNames = useMemo(() => rememberedStores(transactions), [transactions])
   const showStoreField = tipo === "gasto" && isSupermarketCategory(categoria)
+  // Reglas automáticas (Pro): si el concepto coincide y el usuario no eligió categoría a mano.
+  const plan = usePlan()
+  const { rules } = useCategoryRules(plan.loading ? undefined : isProAccess(plan))
+  const rulesActive = !plan.loading && isProAccess(plan)
+  const [categoryChosenByUser, setCategoryChosenByUser] = useState(false)
+  const [appliedRuleId, setAppliedRuleId] = useState<string | null>(null)
   const chooseCategory = (name: string) => {
+    setCategoryChosenByUser(true)
+    setAppliedRuleId(null)
     setCategoria(name)
     if (errorField === "categoria") setErrorField("resuelto")
     if (tipo === "gasto" && isSupermarketCategory(name) && !tienda) {
@@ -218,8 +229,26 @@ function UnifiedMovementForm({
     setCuentaId(accountFor(tipo))
     setEsNecesidad(tipo === "gasto")
     setCategoria("")
+    setCategoryChosenByUser(false)
+    setAppliedRuleId(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tipo])
+
+  useEffect(() => {
+    if (!rulesActive || tipo === "traspaso") return
+    const next = suggestForNewMovement(rules, descripcion, tipo, { category: categoria, chosenByUser: categoryChosenByUser, appliedRuleId }, categories)
+    if (next.category !== categoria) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- la sugerencia depende del concepto escrito
+      setCategoria(next.category)
+      if (next.category && tipo === "gasto" && isSupermarketCategory(next.category) && !tienda) {
+        const last = lastUsedStore(transactions)
+        if (last) setTienda(last)
+      }
+    }
+    if (next.appliedRuleId !== appliedRuleId) setAppliedRuleId(next.appliedRuleId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [descripcion, tipo, rules, rulesActive, categoryChosenByUser])
+  const appliedRule = appliedRuleId ? rules.find((r) => r.id === appliedRuleId) : undefined
 
   const createCategory = () => {
     if (tipo === "traspaso") return
@@ -315,7 +344,7 @@ function UnifiedMovementForm({
                 onClick={() => setTipo(t.value)}
                 aria-pressed={active}
                 className={cn(
-                  "flex flex-col items-center gap-2 rounded-[14px] border-[1.5px] px-2 pb-3 pt-3.5 text-sm font-semibold transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tipo)]",
+                  "flex flex-col items-center gap-2 rounded-[14px] border-[1.5px] px-2 pb-3 pt-3.5 text-sm font-semibold transition-all duration-[120ms] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tipo)]",
                   t.tone,
                   active
                     ? "border-[color-mix(in_oklab,var(--tipo)_55%,transparent)] bg-[color-mix(in_oklab,var(--tipo)_9%,var(--card))] text-foreground"
@@ -383,7 +412,7 @@ function UnifiedMovementForm({
               <Input type="text" inputMode="decimal" value={monto} onChange={(e) => { setMonto(e.target.value); if (errorField === "monto") setErrorField("resuelto") }} placeholder="0,00" required aria-invalid={errorField === "monto" || undefined} className="h-12 text-lg font-semibold tabular-nums" />
               <FieldError show={errorField === "monto"} message={error} />
               <div className="flex flex-wrap gap-1.5 pt-1" aria-label="Importes frecuentes">
-                {[10, 20, 50, 100].map((amount) => <button key={amount} type="button" onClick={() => setMonto(String(amount))} className="min-h-9 rounded-full border border-border bg-background/60 px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground">{amount} €</button>)}
+                {[10, 20, 50, 100].map((amount) => <button key={amount} type="button" onClick={() => setMonto(String(amount))} className="min-h-9 rounded-full border border-border bg-background/60 px-3 text-xs font-medium text-muted-foreground transition-colors duration-[120ms] hover:border-primary/40 hover:text-foreground">{amount} €</button>)}
               </div>
             </div>
             {(accounts.find((account) => account.id === origenId)?.currency ?? "EUR") !== (accounts.find((account) => account.id === destinoId)?.currency ?? "EUR") && (
@@ -413,7 +442,7 @@ function UnifiedMovementForm({
               <Input type="text" inputMode="decimal" value={monto} onChange={(e) => { setMonto(e.target.value); if (errorField === "monto") setErrorField("resuelto") }} placeholder="0,00" required aria-invalid={errorField === "monto" || undefined} autoFocus className="h-16 text-center text-3xl font-bold tabular-nums" />
               <FieldError show={errorField === "monto"} message={error} />
               <div className="flex flex-wrap justify-center gap-1.5 pt-1" aria-label="Importes frecuentes">
-                {[10, 20, 50, 100].map((amount) => <button key={amount} type="button" onClick={() => setMonto(String(amount))} className="min-h-9 rounded-full border border-border bg-background/60 px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground">{amount} €</button>)}
+                {[10, 20, 50, 100].map((amount) => <button key={amount} type="button" onClick={() => setMonto(String(amount))} className="min-h-9 rounded-full border border-border bg-background/60 px-3 text-xs font-medium text-muted-foreground transition-colors duration-[120ms] hover:border-primary/40 hover:text-foreground">{amount} €</button>)}
               </div>
             </div>
             <div className={cn("space-y-1.5", newCatOpen && "sm:col-span-2")}>
@@ -430,10 +459,10 @@ function UnifiedMovementForm({
               </Select>}
               <FieldError show={errorField === "categoria"} message={error} />
               <div className="flex flex-wrap gap-1.5 pt-1" aria-label="Categorías frecuentes">
-                {frequentCategories.map((name) => <button key={name} type="button" onClick={() => chooseCategory(name)} aria-pressed={categoria === name} className={cn("inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-xs font-medium transition-colors", categoria === name ? "border-primary/45 bg-primary/10 text-primary" : "border-border bg-background/50 text-muted-foreground hover:text-foreground")}>{name}</button>)}
+                {frequentCategories.map((name) => <button key={name} type="button" onClick={() => chooseCategory(name)} aria-pressed={categoria === name} className={cn("inline-flex min-h-9 items-center justify-center rounded-full border px-3 text-xs font-medium transition-colors duration-[120ms]", categoria === name ? "border-primary/45 bg-primary/10 text-primary" : "border-border bg-background/50 text-muted-foreground hover:text-foreground")}>{name}</button>)}
                 {frequentCategories.length > 0 && !showCatSelect && <button type="button" onClick={() => setShowCatSelect(true)} className="min-h-9 rounded-full border border-border bg-background/50 px-3 text-xs font-medium text-muted-foreground hover:text-foreground">Más…</button>}
                 {!newCatOpen && (
-                  <button type="button" onClick={() => { setNewCatOpen(true); setNewCatMsg(null) }} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-dashed border-primary/45 px-3 text-xs font-medium text-primary transition-colors hover:bg-primary/10">
+                  <button type="button" onClick={() => { setNewCatOpen(true); setNewCatMsg(null) }} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-dashed border-primary/45 px-3 text-xs font-medium text-primary transition-colors duration-[120ms] hover:bg-primary/10">
                     <Plus className="h-3 w-3" /> Nueva
                   </button>
                 )}
@@ -446,7 +475,7 @@ function UnifiedMovementForm({
                     aria-expanded={newCatPicker}
                     aria-label="Elegir icono de la nueva categoría"
                     title="Elegir icono"
-                    className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition-colors", newCatPicker ? "border-primary/60 bg-primary/10" : "border-border bg-background/40 hover:bg-muted/70")}
+                    className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition-colors duration-[120ms]", newCatPicker ? "border-primary/60 bg-primary/10" : "border-border bg-background/40 hover:bg-muted/70")}
                   >
                     <CategoryIcon name={newCatName} icon={newCatIcon} className="size-4" />
                   </button>
@@ -501,7 +530,7 @@ function UnifiedMovementForm({
               <label className="text-sm font-medium text-foreground">Fecha</label>
               <Input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required className="h-12 text-base" />
               <div className="flex gap-1.5 pt-1">
-                {[{ label: "Hoy", value: today }, { label: "Ayer", value: yesterday }].map((option) => <button key={option.label} type="button" onClick={() => setFecha(option.value)} aria-pressed={fecha === option.value} className={cn("min-h-9 rounded-full border px-3 text-xs font-medium transition-colors", fecha === option.value ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}>{option.label}</button>)}
+                {[{ label: "Hoy", value: today }, { label: "Ayer", value: yesterday }].map((option) => <button key={option.label} type="button" onClick={() => setFecha(option.value)} aria-pressed={fecha === option.value} className={cn("min-h-9 rounded-full border px-3 text-xs font-medium transition-colors duration-[120ms]", fecha === option.value ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}>{option.label}</button>)}
               </div>
             </div>
 
@@ -510,6 +539,9 @@ function UnifiedMovementForm({
               <Input value={descripcion} onChange={(e) => setDescripcion(e.target.value)} placeholder={tipo === "ingreso" ? "Ej: Nómina de junio" : "Ej: Compra en Mercadona"} className="h-12 text-base" />
             </div>
               </div>
+              {appliedRule && categoria && (
+                <p data-testid="regla-sugerida" className="flex items-center gap-1.5 pt-1 text-xs text-muted-foreground"><Sparkles className="size-3.5 text-primary" /> Categoría «{categoria}» puesta por tu regla «{appliedRule.contains}». Puedes cambiarla.</p>
+              )}
           {tipo === "gasto" && (
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-foreground">Clasificación</label>
@@ -518,7 +550,7 @@ function UnifiedMovementForm({
                   type="button"
                   onClick={() => setEsNecesidad(true)}
                   className={cn(
-                    "rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all active:scale-[0.98]",
+                    "rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all duration-[120ms] active:scale-[0.98]",
                     esNecesidad
                       ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                       : "border-border bg-card text-muted-foreground hover:bg-muted/60"
@@ -530,7 +562,7 @@ function UnifiedMovementForm({
                   type="button"
                   onClick={() => setEsNecesidad(false)}
                   className={cn(
-                    "rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all active:scale-[0.98]",
+                    "rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all duration-[120ms] active:scale-[0.98]",
                     !esNecesidad
                       ? "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
                       : "border-border bg-card text-muted-foreground hover:bg-muted/60"
@@ -661,7 +693,7 @@ export function QuickActionsFAB() {
           onClick={() => openMovementDialog()}
           aria-label="Nuevo movimiento"
           title="Nuevo movimiento"
-          className="fixed right-4 z-[45] flex size-14 items-center justify-center rounded-full bg-[var(--gold)] text-[var(--gold-foreground)] shadow-[0_12px_30px_-8px_color-mix(in_oklch,var(--gold),transparent_35%)] ring-4 ring-background/70 transition-transform hover:brightness-110 active:scale-90 focus-visible:outline-none focus-visible:ring-primary bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+14px)] lg:bottom-6 lg:right-6 lg:size-[60px]"
+          className="fixed right-4 z-[45] flex size-14 items-center justify-center rounded-full bg-[var(--gold)] text-[var(--gold-foreground)] shadow-[0_12px_30px_-8px_color-mix(in_oklch,var(--gold),transparent_35%)] ring-4 ring-background/70 transition-transform duration-[120ms] hover:brightness-110 active:scale-90 focus-visible:outline-none focus-visible:ring-primary bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+14px)] lg:bottom-6 lg:right-6 lg:size-[60px]"
         >
           <Plus className="size-7" strokeWidth={2.4} />
         </button>

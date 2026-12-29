@@ -10,7 +10,11 @@ import { useDemo } from "@/lib/demo/context"
 import { formatMoney } from "@/lib/currency"
 
 import { dbDeleteIn } from "@/lib/db-client"
-import { decodeBytes, findDuplicates, readBankCsv, toMovements, type BankTable, type ColumnMapping, type ParsedMovement } from "@/lib/bank-import"
+import { decodeBytes, findDuplicates, toMovements, type BankTable, type ColumnMapping, type ParsedMovement } from "@/lib/bank-import"
+import { BANK_TEMPLATES, detectionLabel, isExcelFile, readCsvStatement, readExcelStatement, resolveStatement, type LoadedStatement, type StatementResult, type TemplateChoice } from "@/lib/bank-templates"
+import { applyRulesToMovements } from "@/lib/category-rules"
+import { useCategoryRules } from "@/lib/use-category-rules"
+import { isProAccess, usePlan } from "@/lib/billing/use-plan"
 import { suggestCategoriesInChunks, type CategorySuggestion } from "@/lib/categorize-import"
 import { generateId, useFinance, type Transaction } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -21,6 +25,12 @@ const PAGE = 150
 
 type Step = "elegir" | "revisar" | "hecho"
 type Done = { ids: string[]; accountId: string; keepBalance: boolean; initialBefore: Transaction | null; undone: boolean }
+
+function movementsCount(ruleByRow: Map<number, unknown>, manual: Record<number, string>) {
+  let n = 0
+  for (const row of ruleByRow.keys()) if (!manual[row]) n++
+  return n
+}
 
 const SELECT = "h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground"
 
@@ -62,6 +72,12 @@ export function BankImportDialog({ open, onOpenChange }: { open: boolean; onOpen
   const [shown, setShown] = useState(PAGE)
   const [done, setDone] = useState<Done | null>(null)
   const [categoryByRow, setCategoryByRow] = useState<Record<number, string>>({})
+  const [choice, setChoice] = useState<TemplateChoice>("auto")
+  const [loaded, setLoaded] = useState<LoadedStatement | null>(null)
+  const [result, setResult] = useState<StatementResult | null>(null)
+  const plan = usePlan()
+  const { rules } = useCategoryRules(plan.loading ? undefined : isProAccess(plan))
+  const rulesActive = !plan.loading && isProAccess(plan)
   const account = accounts.find((a) => a.id === (accountId || accounts[0]?.id))
 
   const parsed = useMemo(() => (table && mapping ? toMovements({ ...table, mapping }) : null), [table, mapping])
@@ -70,27 +86,55 @@ export function BankImportDialog({ open, onOpenChange }: { open: boolean; onOpen
     return findDuplicates(parsed.movements, state.transactions.filter((t) => t.cuenta_id === account.id))
   }, [parsed, account, state.transactions])
 
-  const reset = () => { setStep("elegir"); setTable(null); setMapping(null); setSelected(new Set()); setError(""); setShown(PAGE); setDone(null); setFileName(""); setCategoryByRow({}) }
+  const reset = () => { setStep("elegir"); setLoaded(null); setResult(null); setTable(null); setMapping(null); setSelected(new Set()); setError(""); setShown(PAGE); setDone(null); setFileName(""); setCategoryByRow({}) }
   const close = (value: boolean) => { onOpenChange(value); if (!value) setTimeout(reset, 200) }
 
-  const load = (text: string, name: string) => {
-    const t = readBankCsv(text)
-    if (!t || t.rows.length === 0) { setError("No encontramos movimientos en el archivo. ¿Es el CSV de movimientos de tu banco?"); return }
+  const showStatement = (st: LoadedStatement, name: string, picked: TemplateChoice) => {
+    const res = resolveStatement(st, picked, name)
+    const t = st.table
     if (t.rows.length > MAX_ROWS) { setError(`El archivo tiene más de ${MAX_ROWS.toLocaleString("es-ES")} filas. Descarga un periodo más corto.`); return }
-    const movs = toMovements(t).movements
+    const movs = toMovements({ ...t, mapping: res.mapping }).movements
     if (!movs.length) { setError("No reconocemos las columnas de fecha e importe. Revísalas en el siguiente paso.") }
     else setError("")
     const dup = account ? findDuplicates(movs, state.transactions.filter((x) => x.cuenta_id === account.id)) : new Set<number>()
-    setTable(t); setMapping(t.mapping); setFileName(name); setShown(PAGE)
+    setLoaded(st); setResult(res)
+    setTable(t); setMapping(res.mapping); setFileName(name); setShown(PAGE)
     setSelected(new Set(movs.filter((m) => !dup.has(m.row)).map((m) => m.row)))
     setStep("revisar")
   }
 
+  const load = (text: string, name: string) => {
+    const st = readCsvStatement(text)
+    if (!st || st.table.rows.length === 0) { setError("No encontramos movimientos en el archivo. ¿Es el CSV de movimientos de tu banco?"); return }
+    showStatement(st, name, choice)
+  }
+
+  /** Cambiar de plantilla en la revisión vuelve a colocar las columnas. */
+  const pickTemplate = (picked: TemplateChoice) => {
+    setChoice(picked)
+    if (!loaded || step !== "revisar") return
+    const res = resolveStatement(loaded, picked, fileName)
+    setResult(res)
+    setMapping(res.mapping)
+    const movs = toMovements({ ...loaded.table, mapping: res.mapping }).movements
+    const dup = account ? findDuplicates(movs, state.transactions.filter((x) => x.cuenta_id === account.id)) : new Set<number>()
+    setSelected(new Set(movs.filter((m) => !dup.has(m.row)).map((m) => m.row)))
+    setCategoryByRow({})
+  }
+
   const onFile = async (file: File) => {
     setError("")
-    if (!/\.(csv|txt)$/i.test(file.name) && file.type && !/csv|text/.test(file.type)) { setError("Sube el archivo en formato CSV (en tu banco: «Descargar movimientos» → CSV)."); return }
+    const excel = isExcelFile(file.name, file.type)
+    if (!excel && !/\.(csv|txt)$/i.test(file.name) && file.type && !/csv|text/.test(file.type)) { setError("Sube el archivo en CSV o Excel (en tu banco: «Descargar movimientos»)."); return }
     if (file.size > MAX_BYTES) { setError("El archivo supera 10 MB. Descarga un periodo más corto."); return }
-    try { load(decodeBytes(await file.arrayBuffer()), file.name) } catch { setError("No se pudo leer el archivo.") }
+    try {
+      const buf = await file.arrayBuffer()
+      if (excel) {
+        const st = readExcelStatement(buf)
+        if (!st || st.table.rows.length === 0) { setError("No encontramos movimientos en el Excel. ¿Es el archivo de movimientos de tu banco?"); return }
+        showStatement(st, file.name, choice)
+      } else load(decodeBytes(buf), file.name)
+    } catch { setError("No se pudo leer el archivo.") }
   }
 
   const changeMapping = (key: keyof ColumnMapping, value: number) => {
@@ -128,7 +172,10 @@ export function BankImportDialog({ open, onOpenChange }: { open: boolean; onOpen
   const suggestionsReady = !parsed || suggestionState?.source === parsed
   const suggestions = useMemo(() => (suggestionState?.source === parsed ? suggestionState.map : new Map<number, CategorySuggestion>()), [suggestionState, parsed])
 
-  const categoryFor = (m: ParsedMovement) => categoryByRow[m.row] ?? suggestions.get(m.row)?.category ?? (m.tipo === "ingreso" ? "Otros ingresos" : "Otros gastos")
+  // Reglas automáticas (Pro): mandan sobre la sugerencia, pero no sobre lo que el usuario cambia a mano.
+  const ruleByRow = useMemo(() => (rulesActive && parsed ? applyRulesToMovements(rules, parsed.movements, state.categories) : new Map()), [rulesActive, rules, parsed, state.categories])
+  const categoryFor = (m: ParsedMovement) => categoryByRow[m.row] ?? ruleByRow.get(m.row)?.category ?? suggestions.get(m.row)?.category ?? (m.tipo === "ingreso" ? "Otros ingresos" : "Otros gastos")
+  const rulesApplied = movementsCount(ruleByRow, categoryByRow)
 
   const doImport = () => {
     if (!parsed || !account || !suggestionsReady) return
@@ -166,7 +213,7 @@ export function BankImportDialog({ open, onOpenChange }: { open: boolean; onOpen
         <DialogHeader>
           <DialogTitle className="text-lg">Importar movimientos del banco</DialogTitle>
           <DialogDescription>
-            {step === "elegir" ? "Descarga los movimientos desde la web o la app de tu banco en CSV y súbelo aquí. El archivo se lee en tu dispositivo: no se envía a ningún sitio." : step === "revisar" ? `${fileName} · revisa y elige qué importar` : "Listo"}
+            {step === "elegir" ? "Descarga los movimientos desde la web o la app de tu banco en CSV o Excel y súbelo aquí. El archivo se lee en tu dispositivo: no se envía a ningún sitio." : step === "revisar" ? `${fileName} · revisa y elige qué importar` : "Listo"}
           </DialogDescription>
         </DialogHeader>
 
@@ -178,10 +225,11 @@ export function BankImportDialog({ open, onOpenChange }: { open: boolean; onOpen
                 {accounts.map((a) => <option key={a.id} value={a.id}>{a.nombre}{a.banco ? ` · ${a.banco}` : ""}</option>)}
               </select>
             </label>
-            <input ref={fileRef} type="file" accept=".csv,.txt,text/csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void onFile(f); e.target.value = "" }} />
-            <button type="button" disabled={!account} onClick={() => fileRef.current?.click()} className="flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary/45 bg-primary/5 px-4 py-5 text-center transition-colors hover:bg-primary/10 disabled:opacity-50">
+            <TemplatePicker choice={choice} onPick={setChoice} />
+            <input ref={fileRef} type="file" accept=".csv,.txt,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void onFile(f); e.target.value = "" }} />
+            <button type="button" disabled={!account} onClick={() => fileRef.current?.click()} className="flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary/45 bg-primary/5 px-4 py-5 text-center transition-colors duration-[120ms] hover:bg-primary/10 disabled:opacity-50">
               <Upload className="size-7 text-primary" />
-              <span className="text-base font-semibold">Elegir archivo CSV</span>
+              <span className="text-base font-semibold">Elegir archivo CSV o Excel</span>
               <span className="text-xs text-muted-foreground">BBVA, ING, Santander, CaixaBank, Sabadell, Revolut, N26, MyInvestor…</span>
             </button>
             {demo && (
@@ -195,6 +243,16 @@ export function BankImportDialog({ open, onOpenChange }: { open: boolean; onOpen
 
         {step === "revisar" && table && mapping && (
           <div className="space-y-4">
+            {result && (
+              <div data-testid="banco-detectado" className="flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm">
+                <CheckCircle className="mt-0.5 size-4 shrink-0 text-emerald-500" />
+                <span className="font-medium">{detectionLabel({ ...result, movements: movements.length }, choice)}</span>
+              </div>
+            )}
+            <TemplatePicker choice={choice} onPick={pickTemplate} compact />
+            {rulesApplied > 0 && (
+              <p data-testid="reglas-aplicadas" className="text-xs text-muted-foreground">{rulesApplied === 1 ? "1 categoría puesta por tus reglas automáticas" : `${rulesApplied} categorías puestas por tus reglas automáticas`}</p>
+            )}
             <details className="rounded-xl border border-border bg-background/40 px-3 py-2" open={movements.length === 0}>
               <summary className="cursor-pointer text-sm font-medium">Columnas del archivo <span className="font-normal text-muted-foreground">(detectadas automáticamente)</span></summary>
               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -230,7 +288,8 @@ export function BankImportDialog({ open, onOpenChange }: { open: boolean; onOpen
                 const dup = duplicates.has(m.row)
                 const suggestion = suggestions.get(m.row)
                 const chosenCat = categoryFor(m)
-                const source = categoryByRow[m.row] ? "none" : (suggestion?.source ?? "none")
+                const byRule = !categoryByRow[m.row] && ruleByRow.has(m.row)
+                const source = categoryByRow[m.row] || byRule ? "none" : (suggestion?.source ?? "none")
                 const options = state.categories.filter((c) => !c.kind || c.kind === "both" || c.kind === m.tipo)
                 return (
                   <li key={m.row}>
@@ -245,6 +304,9 @@ export function BankImportDialog({ open, onOpenChange }: { open: boolean; onOpen
                         <Sensitive className={cn("shrink-0 text-sm font-semibold tabular-nums", m.tipo === "ingreso" ? "text-emerald-500" : "text-foreground")}>{m.tipo === "ingreso" ? "+" : "−"}{formatMoney(m.monto, currency)}</Sensitive>
                       </label>
                       <div className="flex min-w-0 items-center gap-2 pl-7 sm:w-56 sm:shrink-0 sm:pl-0">
+                        {byRule && (
+                          <span className="rounded-full bg-violet-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-400">Regla</span>
+                        )}
                         {source !== "none" && (
                           <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide", source === "learned" ? "bg-emerald-500/15 text-emerald-500" : "bg-primary/15 text-primary")}>
                             {source === "learned" ? "Aprendido" : "Sugerido"}
@@ -313,3 +375,26 @@ export function BankImportButton() {
   )
 }
 
+
+function TemplatePicker({ choice, onPick, compact = false }: { choice: TemplateChoice; onPick: (c: TemplateChoice) => void; compact?: boolean }) {
+  const options: { id: TemplateChoice; label: string }[] = [{ id: "auto", label: "Detección automática" }, ...BANK_TEMPLATES]
+  return (
+    <div className="space-y-1.5" data-testid="plantillas-bancos">
+      <span className="text-sm font-medium">{compact ? "Plantilla del banco" : "¿De qué banco es?"}</span>
+      {!compact && <p className="text-xs text-muted-foreground">Elige tu banco o deja la detección automática. Funciona con CSV y Excel.</p>}
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Plantilla del banco">
+        {options.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            aria-pressed={choice === o.id}
+            onClick={() => onPick(o.id)}
+            className={cn("inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-medium transition-colors duration-100", choice === o.id ? "border-primary/50 bg-primary/15 text-primary" : "border-border bg-background/50 text-muted-foreground hover:text-foreground")}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
