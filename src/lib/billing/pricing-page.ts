@@ -2,6 +2,7 @@
 // Precios y límites salen de PRICES_EUR y entitlementsFor; no se copian a mano.
 
 import { publicLifetimeOffer, type PublicLifetimeOffer } from "./black-friday"
+import { FREE_MAX_BUDGETS } from "../budgets"
 import { entitlementsFor, PRICES_EUR, type Entitlements } from "./plans"
 import { MONTHLY_NOTE_WITHOUT_TRIAL, MONTHLY_TRIAL_BADGE, monthlyTrialNote } from "./monthly-trial"
 
@@ -43,6 +44,10 @@ export function featuresFromEntitlements(entitlements: Entitlements): PricingFea
       included: true,
     },
     {
+      label: entitlements.maxAccounts === null ? "Presupuestos del mes ilimitados" : `Presupuestos del mes: hasta ${FREE_MAX_BUDGETS}`,
+      included: true,
+    },
+    {
       label: entitlements.investments ? "Inversiones" : "Sin inversiones",
       included: entitlements.investments,
     },
@@ -58,6 +63,8 @@ export function featuresFromEntitlements(entitlements: Entitlements): PricingFea
       label: entitlements.advancedAnalytics ? "Nuevo: Resumen del año" : "Sin Resumen del año",
       included: entitlements.advancedAnalytics,
     },
+    { label: "Reglas automáticas de categoría", included: entitlements.advancedAnalytics },
+    { label: "Objetivo anual de 2027 con seguimiento", included: entitlements.advancedAnalytics },
     {
       label: entitlements.export ? "Exportación" : "Sin exportación",
       included: entitlements.export,

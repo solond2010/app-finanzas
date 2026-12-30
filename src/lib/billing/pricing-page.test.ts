@@ -19,6 +19,16 @@ describe("página de precios", () => {
     expect(catalog.lifetimePrice).toMatch(/9,99/)
   })
 
+  it("muestra los presupuestos y las ventajas de Pro en las tarjetas", () => {
+    const catalog = pricingCatalog()
+    expect(catalog.freeFeatures).toContainEqual({ label: "Presupuestos del mes: hasta 3", included: true })
+    expect(catalog.proFeatures).toContainEqual({ label: "Presupuestos del mes ilimitados", included: true })
+    for (const label of ["Reglas automáticas de categoría", "Objetivo anual de 2027 con seguimiento"]) {
+      expect(catalog.proFeatures).toContainEqual({ label, included: true })
+      expect(catalog.freeFeatures).toContainEqual({ label, included: false })
+    }
+  })
+
   it("describe Gratis y Pro a partir de entitlementsFor", () => {
     const free = entitlementsFor("free", true)
     const pro = entitlementsFor("pro", true)

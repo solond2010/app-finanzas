@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useId, useMemo, useState } from "react"
 import Link from "next/link"
 import { AlertCircle, Check, Plus, Sparkles, X } from "@/components/icons"
 import { ArrowRightLeft, ArrowsLeftRight, HandCoins, Receipt, Repeat2 } from "@/components/icons"
@@ -174,7 +174,8 @@ function UnifiedMovementForm({
     return best?.cuenta_id ?? null
   }
   const accountFor = (t: "gasto" | "ingreso") => presetAccount ?? lastUsedFor(t) ?? defaultAccountFor(t, accounts)
-  const [showDetails, setShowDetails] = useState(Boolean(initial?.recurrente || initial?.descripcion))
+  const descriptionId = useId()
+  const [showDetails, setShowDetails] = useState(Boolean(initial?.recurrente))
   const [showCatSelect, setShowCatSelect] = useState(false)
   const [cuentaId, setCuentaId] = useState(() => accountFor(initialTipo === "traspaso" ? "gasto" : initialTipo))
   const [monto, setMonto] = useState(initial?.monto != null && initial.monto > 0 ? String(initial.monto) : "")
@@ -445,6 +446,13 @@ function UnifiedMovementForm({
                 {[10, 20, 50, 100].map((amount) => <button key={amount} type="button" onClick={() => setMonto(String(amount))} className="min-h-9 rounded-full border border-border bg-background/60 px-3 text-xs font-medium text-muted-foreground transition-colors duration-[120ms] hover:border-primary/40 hover:text-foreground">{amount} €</button>)}
               </div>
             </div>
+            <div className="flex flex-col gap-2">
+              <label htmlFor={descriptionId} className="text-sm font-medium text-foreground">Descripción</label>
+              <Input id={descriptionId} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} placeholder={tipo === "ingreso" ? "Ej: Nómina de junio" : "Ej: Compra en Mercadona"} className="h-12 text-base" />
+              {appliedRule && categoria && (
+                <p data-testid="regla-sugerida" className="flex items-center gap-1.5 text-xs text-muted-foreground"><Sparkles className="size-3.5 shrink-0 text-primary" /> Categoría «{categoria}» puesta por tu regla «{appliedRule.contains}». Puedes cambiarla.</p>
+              )}
+            </div>
             <div className={cn("space-y-1.5", newCatOpen && "sm:col-span-2")}>
               <label className="text-sm font-medium text-foreground">Categoría</label>
               {(showCatSelect || frequentCategories.length === 0 || (categoria && !frequentCategories.includes(categoria))) && <Select value={categoria} onValueChange={(v) => { if (v) chooseCategory(v) }}>
@@ -521,11 +529,10 @@ function UnifiedMovementForm({
           </div>
 
           <button type="button" onClick={() => setShowDetails((v) => !v)} aria-expanded={showDetails} className="flex w-full items-center justify-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground">
-            {fecha === today ? "Hoy" : fecha === yesterday ? "Ayer" : fecha} · <span className="underline underline-offset-2">{showDetails ? "Ocultar detalles" : "Añadir nota, fecha u otros detalles"}</span>
+            {fecha === today ? "Hoy" : fecha === yesterday ? "Ayer" : fecha} · <span className="underline underline-offset-2">{showDetails ? "Ocultar detalles" : "Añadir fecha u otros detalles"}</span>
           </button>
           {showDetails && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-foreground">Fecha</label>
               <Input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required className="h-12 text-base" />
@@ -534,14 +541,7 @@ function UnifiedMovementForm({
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">Descripción</label>
-              <Input value={descripcion} onChange={(e) => setDescripcion(e.target.value)} placeholder={tipo === "ingreso" ? "Ej: Nómina de junio" : "Ej: Compra en Mercadona"} className="h-12 text-base" />
-            </div>
-              </div>
-              {appliedRule && categoria && (
-                <p data-testid="regla-sugerida" className="flex items-center gap-1.5 pt-1 text-xs text-muted-foreground"><Sparkles className="size-3.5 text-primary" /> Categoría «{categoria}» puesta por tu regla «{appliedRule.contains}». Puedes cambiarla.</p>
-              )}
+
           {tipo === "gasto" && (
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-foreground">Clasificación</label>
