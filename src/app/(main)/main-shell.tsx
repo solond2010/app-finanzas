@@ -6,6 +6,7 @@ import { SyncOfflineNotice } from "@/components/layout/sync-offline-notice"
 import { QuickActionsFAB } from "@/components/layout/quick-actions"
 import { FeedbackDialog } from "@/components/feedback/feedback-dialog"
 import { GoalsEditor } from "@/components/goals/goals-editor"
+import { Objetivo2027Entry } from "@/components/goals/objetivo-2027"
 import { LimitWatcher } from "@/components/layout/limit-watcher"
 import { FinanceProvider } from "@/lib/store"
 import { InvestmentsProvider } from "@/lib/investments"
@@ -79,6 +80,7 @@ export function MainShell({ children, demo, showAdminNav = false }: { children: 
             </SidebarProvider>
             <QuickActionsFAB />
             <GoalsEditor />
+            <Objetivo2027Entry />
             <LimitWatcher />
             <FeedbackDialog />
           </PrivacyProvider>

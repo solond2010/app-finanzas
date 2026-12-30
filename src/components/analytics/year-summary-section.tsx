@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { useToast } from "@/components/ui/toast"
 import { Sensitive } from "@/components/shared/sensitive"
 import { useFinance } from "@/lib/store"
+import { Objetivo2027Cierre } from "@/components/goals/objetivo-2027"
 import { getCurrencyByAccount } from "@/lib/calculations"
 import { useInvestments } from "@/lib/investments"
 import { useWealthGoals } from "@/lib/use-wealth-goals"
@@ -172,6 +173,8 @@ function YearSummaryContent({ netWorth }: { netWorth: number }) {
               </select>
             </label>
           </div>
+
+          <Objetivo2027Cierre year={year} hide={hideChoice === true || privacy} />
 
           {summary.count === 0 ? (
             <div className={cn(card, "py-10 text-center text-sm text-muted-foreground")}>Aún no hay movimientos en este año</div>

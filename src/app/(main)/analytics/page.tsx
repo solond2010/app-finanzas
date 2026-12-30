@@ -28,6 +28,7 @@ import { Sensitive } from "@/components/shared/sensitive"
 import { cn } from "@/lib/utils"
 import { PatrimonioMensualSection } from "@/components/analytics/patrimonio-mensual"
 import { PatrimonioObjetivos } from "@/components/analytics/patrimonio-objetivos"
+import { Objetivo2027Seguimiento } from "@/components/goals/objetivo-2027"
 import { PaywallDialog, PaywallPreview } from "@/components/billing/paywall-preview"
 import { usePlan } from "@/lib/billing/use-plan"
 import { CategoryIcon } from "@/components/icons/category-icon"
@@ -471,6 +472,8 @@ export default function AnalyticsPage() {
               />
             </div>
           </section>
+
+          {!plan.loading && !analyticsLocked && <Objetivo2027Seguimiento />}
 
           <PatrimonioObjetivos value={currentNetWorth} />
 
