@@ -87,7 +87,16 @@ export function BankImportDialog({ open, onOpenChange }: { open: boolean; onOpen
   }, [parsed, account, state.transactions])
 
   const reset = () => { setStep("elegir"); setLoaded(null); setResult(null); setTable(null); setMapping(null); setSelected(new Set()); setError(""); setShown(PAGE); setDone(null); setFileName(""); setCategoryByRow({}) }
-  const close = (value: boolean) => { onOpenChange(value); if (!value) setTimeout(reset, 200) }
+  const close = (value: boolean) => {
+    onOpenChange(value)
+    if (!value) { setChoice("auto"); setTimeout(reset, 200) }
+  }
+  // También si la ventana se cierra desde fuera, la próxima apertura empieza en automático.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (!open) setChoice("auto")
+  }
 
   const showStatement = (st: LoadedStatement, name: string, picked: TemplateChoice) => {
     const res = resolveStatement(st, picked, name)

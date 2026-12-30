@@ -85,21 +85,22 @@ export function CategoryRulesCard() {
         ) : (
           <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
             {rules.map((r, i) => (
-              <li key={r.id} className={cn("flex items-center gap-2 px-3 py-2.5", !r.enabled && "opacity-60")}>
-                <div className="flex shrink-0 flex-col">
+              <li key={r.id} className={cn("flex items-center gap-2 px-3 py-2.5 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-y-1.5", !r.enabled && "opacity-60")}>
+                <div className="flex shrink-0 flex-col max-sm:col-start-1 max-sm:row-start-2 max-sm:flex-row">
                   <button type="button" disabled={disabled || i === 0} onClick={() => update((prev) => moveRule(prev, r.id, -1))} aria-label={`Subir la regla ${r.contains}`} className="grid size-6 place-items-center rounded text-muted-foreground transition-colors duration-[120ms] hover:text-foreground disabled:opacity-30"><ChevronUpIcon className="size-4" /></button>
                   <button type="button" disabled={disabled || i === rules.length - 1} onClick={() => update((prev) => moveRule(prev, r.id, 1))} aria-label={`Bajar la regla ${r.contains}`} className="grid size-6 place-items-center rounded text-muted-foreground transition-colors duration-[120ms] hover:text-foreground disabled:opacity-30"><ChevronDownIcon className="size-4" /></button>
                 </div>
-                <div className="min-w-0 flex-1 space-y-1">
+                <div className="min-w-0 flex-1 space-y-1 max-sm:col-span-2 max-sm:row-start-1">
                   <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm">
                     <span className="text-muted-foreground">Si contiene</span>
-                    <span className="rounded-md bg-muted/60 px-1.5 py-0.5 font-mono text-xs font-semibold">{r.contains}</span>
+                    <span className="max-w-full rounded-md bg-muted/60 px-1.5 py-0.5 font-mono text-xs font-semibold [overflow-wrap:anywhere]">{r.contains}</span>
                   </p>
                   <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm">
-                    <span className="inline-flex items-center gap-1.5 font-medium"><span className="text-muted-foreground">→</span><CategoryIcon name={r.category} color={colorOf(r.category)} className="size-4" />{r.category}</span>
+                    <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 font-medium"><span className="shrink-0 text-muted-foreground">→</span><CategoryIcon name={r.category} color={colorOf(r.category)} className="size-4 shrink-0" /><span className="min-w-0 [overflow-wrap:anywhere]">{r.category}</span></span>
                   </p>
                   <p className="text-[11px] text-muted-foreground">{KIND_LABEL[r.kind]}{!r.enabled ? " · Desactivada" : ""}{!state.categories.some((c) => c.name === r.category) ? " · La categoría ya no existe" : ""}</p>
                 </div>
+                <div className="contents max-sm:col-start-2 max-sm:row-start-2 max-sm:flex max-sm:items-center max-sm:justify-end max-sm:gap-1">
                 <button
                   type="button"
                   role="switch"
@@ -113,6 +114,7 @@ export function CategoryRulesCard() {
                 </button>
                 <button type="button" disabled={disabled} onClick={() => openEdit(r)} aria-label={`Editar la regla ${r.contains}`} className="grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors duration-[120ms] hover:bg-muted hover:text-foreground disabled:opacity-30"><Pencil className="size-4" /></button>
                 <button type="button" disabled={disabled} onClick={() => setConfirmDelete(r)} aria-label={`Borrar la regla ${r.contains}`} className="grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors duration-[120ms] hover:bg-red-500/10 hover:text-red-500 disabled:opacity-30"><Trash2 className="size-4" /></button>
+                </div>
               </li>
             ))}
           </ul>
@@ -120,9 +122,11 @@ export function CategoryRulesCard() {
         {rules.length > 1 && <p className="text-[11px] text-muted-foreground">Si un concepto coincide con varias reglas, se aplica la que está más arriba.</p>}
 
         {!locked && (
-          <Button type="button" variant="outline" className="h-10 w-full scroll-mb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+5.5rem)] gap-1.5 duration-[120ms]" disabled={disabled} onClick={openNew}>
-            <Plus className="size-4" /> Nueva regla
-          </Button>
+          <div className="max-lg:pr-16">
+            <Button type="button" variant="outline" className="h-10 w-full scroll-mb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+5.5rem)] gap-1.5 duration-[120ms]" disabled={disabled} onClick={openNew}>
+              <Plus className="size-4" /> Nueva regla
+            </Button>
+          </div>
         )}
       </CardContent>
 
